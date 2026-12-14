@@ -96,7 +96,7 @@ export const WORLD_JUNCTIONS: RoadJunction[] = [
   { id: 'j_pilgrim_cross', position: { x: 0.4, z: 30.2 }, radius: 3.2, style: 'cobble' },
   { id: 'j_pilgrim_south', position: { x: 0, z: 39.2 }, radius: 2.8, style: 'cobble' },
   { id: 'j_chapel_approach', position: { x: 4, z: -28.4 }, radius: 3.1, style: 'cobble' },
-  { id: 'j_mine_yard', position: { x: -37.5, z: 36.0 }, radius: 2.8, style: 'dirt' },
+  { id: 'j_mine_yard', position: { x: -37.5, z: 36.0 }, radius: 2.8, style: 'cobble' },
 ];
 
 // Continuous curved road network implementing all Phase 1.2 connections
@@ -225,6 +225,7 @@ export const WORLD_ROADS: RoadSpline[] = [
       { x: 0, z: 39.2 },
       { x: -13.5, z: 40.0 },
       { x: -26.5, z: 39.4 },
+      { x: -34.2, z: 39.0 },
       { x: -37.5, z: 36.2 },
     ],
   },

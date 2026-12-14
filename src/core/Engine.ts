@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AssetAuditReport, AssetRegistry, AssetRegistryEntry } from '../assets/AssetRegistry';
 import { HudSnapshot } from '../data/types';
 import { RendererSetup } from '../rendering/RendererSetup';
 import { WorldScene } from '../scenes/WorldScene';
@@ -73,8 +74,73 @@ export class Engine {
     window.addEventListener('resize', this.onResizeBound);
     container.addEventListener('wheel', this.onWheelBound, { passive: true });
 
+    if (import.meta.env.DEV) {
+      (window as unknown as { __SOULFORGER_ENGINE__?: Engine }).__SOULFORGER_ENGINE__ = this;
+    }
+
     this.pushHudSnapshot();
     this.startLoop();
+  }
+
+  getRenderDiagnostics() {
+    const info = this.rendererSetup.renderer.info;
+    let meshCount = 0;
+    let instancedMeshCount = 0;
+    let totalInstances = 0;
+    let pointsCount = 0;
+    let pointLightCount = 0;
+    let dirLightCount = 0;
+    const uniqueGeos = new Set<string>();
+    const uniqueMats = new Set<string>();
+
+    this.worldScene.scene.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) {
+        instancedMeshCount++;
+        totalInstances += obj.count;
+        uniqueGeos.add(obj.geometry.uuid);
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => uniqueMats.add(m.uuid));
+      } else if (obj instanceof THREE.Mesh) {
+        meshCount++;
+        uniqueGeos.add(obj.geometry.uuid);
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => uniqueMats.add(m.uuid));
+      } else if (obj instanceof THREE.Points) {
+        pointsCount++;
+        uniqueGeos.add(obj.geometry.uuid);
+      } else if (obj instanceof THREE.PointLight) {
+        pointLightCount++;
+      } else if (obj instanceof THREE.DirectionalLight) {
+        dirLightCount++;
+      }
+    });
+
+    return {
+      renderCalls: info.render.calls,
+      triangles: info.render.triangles,
+      points: info.render.points,
+      geometriesInMemory: info.memory.geometries,
+      texturesInMemory: info.memory.textures,
+      programsCount: info.programs?.length ?? 0,
+      registeredAssets: this.assets.getAssetCount(),
+      meshCount,
+      instancedMeshCount,
+      totalInstances,
+      pointsCount,
+      pointLightCount,
+      dirLightCount,
+      sceneUniqueGeos: uniqueGeos.size,
+      sceneUniqueMats: uniqueMats.size,
+      isSoftwareGl: this.rendererSetup.isSoftwareGl,
+    };
+  }
+
+  getAssetAuditReport(): AssetAuditReport {
+    return AssetRegistry.audit(this.assets, this.worldScene.scene);
+  }
+
+  getAssetCatalog(): AssetRegistryEntry[] {
+    return AssetRegistry.buildCatalog(this.assets);
   }
 
   startGame(): void {

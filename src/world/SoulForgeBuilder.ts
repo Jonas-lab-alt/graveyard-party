@@ -1,6 +1,9 @@
 import * as THREE from 'three';
+import { BuildingAssetRegistry } from '../assets/buildings/BuildingAssetRegistry';
 import { AssetManager } from '../core/AssetManager';
 import { ColliderBox } from '../data/types';
+import { applyRenderOrder, RENDER_ORDER } from '../rendering/RenderOrder';
+import { batchStaticMeshes } from './StaticBatcher';
 
 export interface SoulForgeResult {
   group: THREE.Group;
@@ -21,12 +24,18 @@ export class SoulForgeBuilder {
     const colliders: ColliderBox[] = [];
 
     const stoneMat = assets.getMaterial('stone_brick')!;
+    const weatheredStoneMat = assets.getMaterial('weathered_stone_wall')!;
     const forgeFloorMat = assets.getMaterial('cobble_forge')!;
     const ironMat = assets.getMaterial('iron_forged')!;
+    const rustedIronMat = assets.getMaterial('rusted_iron_trim')!;
     const steelMat = assets.getMaterial('steel_anvil')!;
     const ingotMat = assets.getMaterial('ingot_iron')!;
     const oreMat = assets.getMaterial('ore_pile')!;
     const woodMat = assets.getMaterial('wood_plank')!;
+    const agedTimberMat = assets.getMaterial('aged_timber_wall')!;
+    const shingleMat = assets.getMaterial('wood_shingle_roof')!;
+    const roofSlateMat = assets.getMaterial('mossy_roof_slate')!;
+    const emblemMat = assets.getMaterial('forge_sign_emblem')!;
     const crateMat = assets.getMaterial('crate_wood')!;
     const barrelMat = assets.getMaterial('barrel_wood')!;
     const bellowsMat = assets.getMaterial('bellows_leather')!;
@@ -49,7 +58,7 @@ export class SoulForgeBuilder {
     const trimGeo = new THREE.CylinderGeometry(8.85, 9.25, 0.22, 8);
     trimGeo.translate(0, 0.11, 0);
     disposables.push(trimGeo);
-    const trim = new THREE.Mesh(trimGeo, stoneMat);
+    const trim = new THREE.Mesh(trimGeo, weatheredStoneMat);
     trim.rotation.y = Math.PI / 8;
     trim.receiveShadow = true;
     group.add(trim);
@@ -71,12 +80,20 @@ export class SoulForgeBuilder {
       group.add(step);
     }
 
-    // 2. Central Soul Furnace (proportioned to 1.6-unit blacksmith hero)
+    // 2. Main Blacksmith Workshop & Soul Furnace (proportioned to 1.6-unit hero, keeps foreground open)
     const furnaceGroup = new THREE.Group();
     furnaceGroup.position.set(0, 0.42, -2.5);
 
+    // Stepped workshop stone foundation apron
+    const apronGeo = new THREE.BoxGeometry(4.8, 0.18, 3.2);
+    apronGeo.translate(0, 0.09, -0.15);
+    disposables.push(apronGeo);
+    const apron = new THREE.Mesh(apronGeo, weatheredStoneMat);
+    apron.receiveShadow = true;
+    furnaceGroup.add(apron);
+
     const hearthBaseGeo = new THREE.BoxGeometry(3.6, 1.1, 2.4);
-    hearthBaseGeo.translate(0, 0.55, 0);
+    hearthBaseGeo.translate(0, 0.65, 0);
     disposables.push(hearthBaseGeo);
     const hearthBase = new THREE.Mesh(hearthBaseGeo, stoneMat);
     hearthBase.castShadow = true;
@@ -84,45 +101,70 @@ export class SoulForgeBuilder {
     furnaceGroup.add(hearthBase);
 
     const upperBodyGeo = new THREE.BoxGeometry(2.9, 1.4, 1.9);
-    upperBodyGeo.translate(0, 1.8, -0.1);
+    upperBodyGeo.translate(0, 1.9, -0.1);
     disposables.push(upperBodyGeo);
-    const upperBody = new THREE.Mesh(upperBodyGeo, stoneMat);
+    const upperBody = new THREE.Mesh(upperBodyGeo, weatheredStoneMat);
     upperBody.castShadow = true;
     furnaceGroup.add(upperBody);
 
-    const bandGeo = new THREE.BoxGeometry(3.05, 0.16, 2.02);
+    const bandGeo = new THREE.BoxGeometry(3.08, 0.16, 2.04);
     disposables.push(bandGeo);
-    const band1 = new THREE.Mesh(bandGeo, ironMat);
-    band1.position.set(0, 1.3, -0.1);
+    const band1 = new THREE.Mesh(bandGeo, rustedIronMat);
+    band1.position.set(0, 1.4, -0.1);
     furnaceGroup.add(band1);
-    const band2 = new THREE.Mesh(bandGeo, ironMat);
-    band2.position.set(0, 2.38, -0.1);
+    const band2 = new THREE.Mesh(bandGeo, rustedIronMat);
+    band2.position.set(0, 2.48, -0.1);
     furnaceGroup.add(band2);
 
-    const mouthFrameGeo = new THREE.BoxGeometry(1.4, 1.0, 0.28);
+    const mouthFrameGeo = new THREE.BoxGeometry(1.45, 1.04, 0.3);
     disposables.push(mouthFrameGeo);
     const mouthFrame = new THREE.Mesh(mouthFrameGeo, ironMat);
-    mouthFrame.position.set(0, 0.7, 1.16);
+    mouthFrame.position.set(0, 0.78, 1.18);
     furnaceGroup.add(mouthFrame);
 
     const fireGeo = new THREE.BoxGeometry(1.0, 0.74, 0.34);
     disposables.push(fireGeo);
     const fireMesh = new THREE.Mesh(fireGeo, fireMat);
-    fireMesh.position.set(0, 0.64, 1.2);
+    fireMesh.position.set(0, 0.72, 1.22);
     furnaceGroup.add(fireMesh);
 
-    const chimneyGeo = new THREE.BoxGeometry(1.25, 2.8, 1.25);
-    chimneyGeo.translate(0, 3.85, -0.25);
-    disposables.push(chimneyGeo);
-    const chimney = new THREE.Mesh(chimneyGeo, stoneMat);
+    // Tapered masonry chimney stack + iron smoke hood rising above workshop canopy
+    const chimney = new THREE.Mesh(assets.getGeometry('forge_chimney_stack')!, stoneMat);
+    chimney.position.set(0, 2.6, -0.25);
     chimney.castShadow = true;
     furnaceGroup.add(chimney);
 
-    const chimneyCapGeo = new THREE.BoxGeometry(1.6, 0.32, 1.6);
-    chimneyCapGeo.translate(0, 5.3, -0.25);
+    const chimneyCapGeo = new THREE.BoxGeometry(1.55, 0.28, 1.55);
+    chimneyCapGeo.translate(0, 5.38, -0.25);
     disposables.push(chimneyCapGeo);
     const chimneyCap = new THREE.Mesh(chimneyCapGeo, ironMat);
     furnaceGroup.add(chimneyCap);
+
+    // Timber-and-slate Blacksmith Workshop Canopy spanning rear furnace bay (leaves mouth & anvil clearly visible)
+    const canopyPostGeo = assets.getGeometry('bldg_timber_post')!;
+    for (const [px, pz] of [[-2.05, -1.35], [2.05, -1.35], [-2.05, 1.05], [2.05, 1.05]]) {
+      const p = new THREE.Mesh(canopyPostGeo, agedTimberMat);
+      p.position.set(px, 0.16, pz);
+      p.scale.set(1, 1.18, 1);
+      p.castShadow = true;
+      furnaceGroup.add(p);
+    }
+    const workshopRoof = new THREE.Mesh(assets.getGeometry('forge_workshop_canopy')!, roofSlateMat);
+    workshopRoof.position.set(0, 2.75, -0.15);
+    workshopRoof.castShadow = true;
+    workshopRoof.receiveShadow = true;
+    furnaceGroup.add(workshopRoof);
+
+    // Front workshop tie beam + glowing blacksmith emblem crest
+    const frontBeamGeo = new THREE.BoxGeometry(4.3, 0.2, 0.22);
+    disposables.push(frontBeamGeo);
+    const frontBeam = new THREE.Mesh(frontBeamGeo, woodMat);
+    frontBeam.position.set(0, 2.72, 1.05);
+    furnaceGroup.add(frontBeam);
+
+    const emblem = new THREE.Mesh(assets.getGeometry('forge_emblem_plane')!, emblemMat);
+    emblem.position.set(0, 2.52, 1.24);
+    furnaceGroup.add(emblem);
 
     // Sculpted leather forge bellows beside the hearth
     const bellows = new THREE.Mesh(assets.getGeometry('forge_bellows')!, bellowsMat);
@@ -134,11 +176,24 @@ export class SoulForgeBuilder {
     group.add(furnaceGroup);
     colliders.push({
       id: 'forge_furnace',
-      minX: -1.9,
-      maxX: 1.9,
-      minZ: -3.8,
-      maxZ: -1.2,
+      minX: -2.25,
+      maxX: 2.25,
+      minZ: -3.9,
+      maxZ: -1.15,
       tag: 'building',
+    });
+    BuildingAssetRegistry.registerFootprint({
+      id: 'soul_forge_workshop',
+      name: 'Main Blacksmith Workshop & Soul Furnace',
+      regionId: 'soul_forge_hearth',
+      category: 'workshop',
+      position: { x: 0, y: 0.42, z: -2.5 },
+      dimensions: { width: 4.8, depth: 3.2, height: 5.5 },
+      rotationY: 0,
+      colliderTag: 'building',
+      materials: ['stone_brick', 'weathered_stone_wall', 'mossy_roof_slate', 'iron_forged', 'forge_fire'],
+      landmarkPurpose: 'Central blacksmith workshop hearth and primary soul-forging furnace.',
+      futureInteractionHook: 'forge_crafting_station',
     });
 
     // 3. Main Anvil on timber stump + Iron Ingot Stack
@@ -342,25 +397,62 @@ export class SoulForgeBuilder {
       tag: 'building',
     });
 
-    // Firewood Log Stack East of furnace (3.0, -3.1)
-    const logPile = new THREE.Group();
-    logPile.position.set(3.0, 0.42, -3.1);
-    logPile.rotation.y = -0.3;
-    const shortLogGeo = assets.getGeometry('fallen_log')!;
-    for (const [ly, lz] of [[0, -0.25], [0, 0], [0, 0.25], [0.22, -0.12], [0.22, 0.12]]) {
-      const log = new THREE.Mesh(shortLogGeo, barkMat);
-      log.position.set(0, ly, lz);
-      log.scale.set(0.5, 0.55, 0.55);
-      logPile.add(log);
+    // Wood Storage Shed housing stacked firewood logs at NE courtyard (4.2, -3.6)
+    const woodShed = new THREE.Group();
+    woodShed.position.set(4.2, 0.42, -3.6);
+    woodShed.rotation.y = -0.32;
+    const shedPostGeo = new THREE.BoxGeometry(0.18, 1.55, 0.18);
+    shedPostGeo.translate(0, 0.775, 0);
+    disposables.push(shedPostGeo);
+    for (const [sx, sz] of [[-1.05, -0.68], [1.05, -0.68], [-1.05, 0.68], [1.05, 0.68]]) {
+      const sp = new THREE.Mesh(shedPostGeo, agedTimberMat);
+      sp.position.set(sx, 0, sz);
+      sp.castShadow = true;
+      woodShed.add(sp);
     }
-    group.add(logPile);
+    const shedBackWallGeo = new THREE.BoxGeometry(2.25, 1.35, 0.16);
+    shedBackWallGeo.translate(0, 0.675, -0.72);
+    disposables.push(shedBackWallGeo);
+    woodShed.add(new THREE.Mesh(shedBackWallGeo, woodMat));
+    const shedRoof = new THREE.Mesh(assets.getGeometry('forge_shed_roof')!, shingleMat);
+    shedRoof.position.set(0, 1.55, 0);
+    shedRoof.rotation.y = Math.PI / 2;
+    shedRoof.castShadow = true;
+    woodShed.add(shedRoof);
+
+    const shortLogGeo = assets.getGeometry('fallen_log')!;
+    for (const [lx, ly, lz] of [
+      [-0.35, 0, -0.15],
+      [0.35, 0, -0.15],
+      [-0.35, 0, 0.18],
+      [0.35, 0, 0.18],
+      [0, 0.22, 0],
+    ]) {
+      const log = new THREE.Mesh(shortLogGeo, barkMat);
+      log.position.set(lx, ly, lz);
+      log.scale.set(0.45, 0.52, 0.52);
+      woodShed.add(log);
+    }
+    group.add(woodShed);
     colliders.push({
-      id: 'forge_log_pile',
-      minX: 2.2,
-      maxX: 3.8,
-      minZ: -3.65,
-      maxZ: -2.55,
+      id: 'forge_wood_shed',
+      minX: 2.85,
+      maxX: 5.55,
+      minZ: -4.55,
+      maxZ: -2.65,
       tag: 'building',
+    });
+    BuildingAssetRegistry.registerFootprint({
+      id: 'forge_wood_shed',
+      name: 'Wood Storage Shed',
+      regionId: 'soul_forge_hearth',
+      category: 'facility',
+      position: { x: 4.2, y: 0.42, z: -3.6 },
+      dimensions: { width: 2.7, depth: 1.85, height: 2.1 },
+      rotationY: -0.32,
+      colliderTag: 'building',
+      materials: ['aged_timber_wall', 'wood_plank', 'wood_shingle_roof', 'dead_bark'],
+      landmarkPurpose: 'Seasoned fuelwood shed supplying the central Soul Furnace.',
     });
 
     // Quench Trough with glowing cyan pixel water surface
@@ -376,6 +468,53 @@ export class SoulForgeBuilder {
     quenchWater.position.set(3.8, 0.95, 1.3);
     group.add(quenchWater);
 
+    // Repair Station (SE workshop bay: repair bench, vise, spare spoked wheel, iron plating)
+    const repairStation = new THREE.Group();
+    repairStation.position.set(4.35, 0.42, 3.0);
+    repairStation.rotation.y = -0.35;
+    const rBenchTop = new THREE.Mesh(benchTopGeo, agedTimberMat);
+    rBenchTop.position.y = 0.78;
+    rBenchTop.castShadow = true;
+    repairStation.add(rBenchTop);
+    for (const [lx, lz] of [[-0.8, -0.34], [0.8, -0.34], [-0.8, 0.34], [0.8, 0.34]]) {
+      const leg = new THREE.Mesh(benchLegGeo, woodMat);
+      leg.position.set(lx, 0, lz);
+      repairStation.add(leg);
+    }
+    const unitBoxCenterGeo = assets.getGeometry('unit_box_center')!;
+    const spareWheel = new THREE.Mesh(assets.getGeometry('cart_wheel_spoked')!, propsAtlasMat);
+    spareWheel.position.set(1.05, 0.56, 0.25);
+    spareWheel.rotation.y = 0.35;
+    const vise = new THREE.Mesh(unitBoxCenterGeo, rustedIronMat);
+    vise.scale.set(0.32, 0.22, 0.24);
+    vise.position.set(-0.55, 0.96, 0.2);
+    const repairPlate = new THREE.Mesh(ingotGeo, steelMat);
+    repairPlate.position.set(0.25, 0.86, 0);
+    repairPlate.scale.set(1.3, 0.65, 1.4);
+    repairStation.add(spareWheel, vise, repairPlate);
+    group.add(repairStation);
+    colliders.push({
+      id: 'forge_repair_station',
+      minX: 3.2,
+      maxX: 5.5,
+      minZ: 2.35,
+      maxZ: 3.65,
+      tag: 'building',
+    });
+    BuildingAssetRegistry.registerFootprint({
+      id: 'forge_repair_station',
+      name: 'Equipment Repair Station',
+      regionId: 'soul_forge_hearth',
+      category: 'facility',
+      position: { x: 4.35, y: 0.42, z: 3.0 },
+      dimensions: { width: 2.2, depth: 1.2, height: 1.25 },
+      rotationY: -0.35,
+      colliderTag: 'building',
+      materials: ['aged_timber_wall', 'wood_plank', 'rusted_iron_trim', 'steel_anvil'],
+      landmarkPurpose: 'Field repair bench for mending armor, wagons, and ironwork.',
+      futureInteractionHook: 'repair_station',
+    });
+
     // Forge courtyard soot & ember grate floor decals
     const cinderGeo = assets.getGeometry('decal_cinder')!;
     for (const [dx, dz, rot] of [
@@ -387,6 +526,7 @@ export class SoulForgeBuilder {
       decal.position.set(dx, 0.436, dz);
       decal.rotation.y = rot;
       decal.scale.set(0.82, 1, 0.82);
+      decal.renderOrder = RENDER_ORDER.GROUND_DECALS;
       group.add(decal);
     }
 
@@ -427,18 +567,26 @@ export class SoulForgeBuilder {
       });
     }
 
-    // 6. Safe-Zone Perimeter Ring (West, East, South gates open; North closed stone parapet)
-    const pillarGeo = new THREE.BoxGeometry(0.82, 1.75, 0.82);
-    pillarGeo.translate(0, 0.875, 0);
+    // 6. Safe-Zone Perimeter Ring, Iron-Reinforced Defensive Gates & Corner Watch Posts
+    const pillarGeo = new THREE.BoxGeometry(0.92, 2.95, 0.92);
+    pillarGeo.translate(0, 1.475, 0);
     disposables.push(pillarGeo);
 
     const fenceSegGeo = new THREE.BoxGeometry(2.6, 1.15, 0.36);
     fenceSegGeo.translate(0, 0.575, 0);
     disposables.push(fenceSegGeo);
 
+    const fenceIronBarGeo = new THREE.BoxGeometry(2.65, 0.14, 0.42);
+    disposables.push(fenceIronBarGeo);
+
     const lanternCapGeo = new THREE.BoxGeometry(0.42, 0.22, 0.42);
     disposables.push(lanternCapGeo);
     const lanternGlassGeo = assets.getGeometry('lantern_glass')!;
+
+    const watchPostCoords: Array<[number, number]> = [
+      [-10.2, -10.2],
+      [10.2, -10.2],
+    ];
 
     const ringRadius = 14.4;
     const segments = 24;
@@ -450,16 +598,23 @@ export class SoulForgeBuilder {
       const nearSouth = Math.abs(px) < 2.9 && pz > 10;
       const nearWest = Math.abs(pz) < 2.9 && px < -10;
       const nearEast = Math.abs(pz) < 2.9 && px > 10;
-      if (nearSouth || nearWest || nearEast) {
+      const nearWatch = watchPostCoords.some(([wx, wz]) => Math.hypot(px - wx, pz - wz) < 1.85);
+      if (nearSouth || nearWest || nearEast || nearWatch) {
         continue;
       }
 
-      const fence = new THREE.Mesh(fenceSegGeo, stoneMat);
+      const fence = new THREE.Mesh(fenceSegGeo, weatheredStoneMat);
       fence.position.set(px, 0, pz);
       fence.rotation.y = angle;
       fence.castShadow = true;
       fence.receiveShadow = true;
       group.add(fence);
+
+      // Iron defensive top reinforcement strap on perimeter walls
+      const strap = new THREE.Mesh(fenceIronBarGeo, rustedIronMat);
+      strap.position.set(px, 1.18, pz);
+      strap.rotation.y = angle;
+      group.add(strap);
 
       colliders.push({
         id: `hub_fence_${i}`,
@@ -468,6 +623,89 @@ export class SoulForgeBuilder {
         minZ: pz - 1.05,
         maxZ: pz + 1.05,
         tag: 'fence',
+      });
+    }
+
+    // Two Elevated Watch Posts guarding the northern workshop perimeter
+    const watchBaseGeo = new THREE.BoxGeometry(2.15, 1.55, 2.15);
+    watchBaseGeo.translate(0, 0.775, 0);
+    disposables.push(watchBaseGeo);
+    const watchDeckGeo = new THREE.BoxGeometry(2.35, 0.18, 2.35);
+    disposables.push(watchDeckGeo);
+    const watchPostGeo = new THREE.BoxGeometry(0.18, 1.45, 0.18);
+    watchPostGeo.translate(0, 0.725, 0);
+    disposables.push(watchPostGeo);
+    const watchRoofGeo = assets.getGeometry('forge_watch_roof')!;
+
+    watchPostCoords.forEach(([wx, wz], idx) => {
+      const wp = new THREE.Group();
+      wp.position.set(wx, 0, wz);
+      wp.rotation.y = wx < 0 ? Math.PI / 4 : -Math.PI / 4;
+      const wBase = new THREE.Mesh(watchBaseGeo, weatheredStoneMat);
+      wBase.castShadow = true;
+      wBase.receiveShadow = true;
+      const wDeck = new THREE.Mesh(watchDeckGeo, woodMat);
+      wDeck.position.y = 1.62;
+      wp.add(wBase, wDeck);
+
+      for (const [cx, cz] of [[-0.85, -0.85], [0.85, -0.85], [-0.85, 0.85], [0.85, 0.85]]) {
+        const post = new THREE.Mesh(watchPostGeo, agedTimberMat);
+        post.position.set(cx, 1.7, cz);
+        wp.add(post);
+      }
+      const wRoof = new THREE.Mesh(watchRoofGeo, roofSlateMat);
+      wRoof.position.y = 3.15;
+      wRoof.castShadow = true;
+      const wLantern = new THREE.Mesh(lanternGlassGeo, lanternWarmMat);
+      wLantern.position.set(0, 2.4, 0.95);
+      wp.add(wRoof, wLantern);
+      group.add(wp);
+
+      colliders.push({
+        id: `hub_watch_post_${idx}`,
+        minX: wx - 1.2,
+        maxX: wx + 1.2,
+        minZ: wz - 1.2,
+        maxZ: wz + 1.2,
+        tag: 'building',
+      });
+      BuildingAssetRegistry.registerFootprint({
+        id: `forge_watch_post_${idx}`,
+        name: idx === 0 ? 'Northwest Watch Post' : 'Northeast Watch Post',
+        regionId: 'soul_forge_hearth',
+        category: 'defense',
+        position: { x: wx, y: 0, z: wz },
+        dimensions: { width: 2.35, depth: 2.35, height: 4.2 },
+        rotationY: wx < 0 ? Math.PI / 4 : -Math.PI / 4,
+        colliderTag: 'building',
+        materials: ['weathered_stone_wall', 'aged_timber_wall', 'mossy_roof_slate'],
+        landmarkPurpose: 'Perimeter defensive watch post overlooking the outer graveyard frontier.',
+      });
+    });
+
+    // Iron-Reinforced Defensive Gate Arches at South, West, and East hub entrances
+    const gateArchGeo = assets.getGeometry('forge_gate_arch')!;
+    for (const [gx, gz, ry, gName] of [
+      [0, 14.2, 0, 'South Defensive Gate'],
+      [-14.2, 0, Math.PI / 2, 'West Defensive Gate'],
+      [14.2, 0, Math.PI / 2, 'East Defensive Gate'],
+    ] as Array<[number, number, number, string]>) {
+      const arch = new THREE.Mesh(gateArchGeo, rustedIronMat);
+      arch.position.set(gx, 0, gz);
+      arch.rotation.y = ry;
+      arch.castShadow = true;
+      group.add(arch);
+      BuildingAssetRegistry.registerFootprint({
+        id: `forge_gate_${gName.toLowerCase().replace(/\s+/g, '_')}`,
+        name: gName,
+        regionId: 'soul_forge_hearth',
+        category: 'defense',
+        position: { x: gx, y: 0, z: gz },
+        dimensions: { width: 6.2, depth: 1.0, height: 3.9 },
+        rotationY: ry,
+        colliderTag: 'fence',
+        materials: ['stone_brick', 'rusted_iron_trim'],
+        landmarkPurpose: 'Iron-reinforced perimeter gatehouse arch defending the safe-zone hearth.',
       });
     }
 
@@ -484,19 +722,19 @@ export class SoulForgeBuilder {
       group.add(pillar);
 
       const glass = new THREE.Mesh(lanternGlassGeo, lanternWarmMat);
-      glass.position.set(gx, 1.78, gz);
+      glass.position.set(gx, 2.05, gz);
       group.add(glass);
 
       const cap = new THREE.Mesh(lanternCapGeo, ironMat);
-      cap.position.set(gx, 2.26, gz);
+      cap.position.set(gx, 2.52, gz);
       group.add(cap);
 
       colliders.push({
         id: `hub_gate_pillar_${idx}`,
-        minX: gx - 0.48,
-        maxX: gx + 0.48,
-        minZ: gz - 0.48,
-        maxZ: gz + 0.48,
+        minX: gx - 0.52,
+        maxX: gx + 0.52,
+        minZ: gz - 0.52,
+        maxZ: gz + 0.52,
         tag: 'fence',
       });
     });
@@ -506,7 +744,7 @@ export class SoulForgeBuilder {
       assets.getGeometry('chest_body')!,
       assets.getMaterial('chest_wood')!
     );
-    chestMesh.position.set(3.45, 0.42, 3.3);
+    chestMesh.position.set(2.55, 0.42, 3.6);
     chestMesh.rotation.y = -0.35;
     chestMesh.castShadow = true;
     group.add(chestMesh);
@@ -550,6 +788,14 @@ export class SoulForgeBuilder {
     const rimLight = new THREE.PointLight(0xffb954, 26, 22, 1.45);
     rimLight.position.set(0, 4.2, 3.2);
     group.add(rimLight);
+
+    group.traverse((child) => {
+      if (child instanceof THREE.Mesh && child.renderOrder === 0) {
+        child.renderOrder = RENDER_ORDER.BUILDINGS;
+      }
+    });
+    applyRenderOrder(fireMesh, RENDER_ORDER.BUILDINGS);
+    batchStaticMeshes(group, disposables, new Set([fireMesh]));
 
     scene.add(group);
     return { group, fireMesh, furnaceLight, rimLight, colliders };

@@ -3,6 +3,7 @@ import { AssetManager } from '../core/AssetManager';
 import { WORLD_REGIONS } from '../data/regions';
 import { Vec2 } from '../data/types';
 import { FLOATING_ABYSS_ISLETS, OUTER_WORLD_POLYGON } from '../data/worldLayout';
+import { RENDER_ORDER } from '../rendering/RenderOrder';
 import { RoadNetworkBuilder } from './RoadNetworkBuilder';
 
 function pushTriXZ(
@@ -137,6 +138,7 @@ export class TerrainBuilder {
     const cliffMat = assets.getMaterial('cliff_rock')!;
     const plateauMesh = new THREE.Mesh(plateauGeo, [groundMat, cliffMat]);
     plateauMesh.receiveShadow = true;
+    plateauMesh.renderOrder = RENDER_ORDER.GROUND_BASE;
     group.add(plateauMesh);
 
     // 2. Region-specific terrain overlays with Bayer pixel-dithered borders (zero sharp seams)
@@ -152,31 +154,43 @@ export class TerrainBuilder {
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.y = region.id === 'soul_forge_hearth' ? 0.045 : 0.015 + idx * 0.004;
       mesh.receiveShadow = true;
+      mesh.renderOrder = RENDER_ORDER.GROUND_REGION;
       group.add(mesh);
     }
 
     // 3. Curved spline road network, junction plazas, and curb stones
     RoadNetworkBuilder.build(group, assets, disposables);
 
-    // 4. Floating abyss islets around outer cliff chasm
-    const isletGeo = new THREE.CylinderGeometry(1.1, 0.35, 3.2, 6);
-    disposables.push(isletGeo);
-    for (const islet of FLOATING_ABYSS_ISLETS) {
-      const island = new THREE.Group();
-      island.position.set(islet.x, islet.y, islet.z);
-
-      const base = new THREE.Mesh(isletGeo, cliffMat);
-      base.scale.set(islet.scale, islet.scale * 0.75, islet.scale * 0.85);
-      island.add(base);
-
+    // 4. Floating abyss islets around outer cliff chasm (instanced for minimal draw calls)
+    if (FLOATING_ABYSS_ISLETS.length > 0) {
+      const isletGeo = new THREE.CylinderGeometry(1.1, 0.35, 3.2, 6);
       const capGeo = new THREE.CylinderGeometry(1.05, 1.1, 0.25, 6);
-      disposables.push(capGeo);
-      const cap = new THREE.Mesh(capGeo, groundMat);
-      cap.position.y = islet.scale * 0.75 * 1.6;
-      cap.scale.set(islet.scale, 1, islet.scale * 0.85);
-      island.add(cap);
+      disposables.push(isletGeo, capGeo);
 
-      group.add(island);
+      const isletBases = new THREE.InstancedMesh(isletGeo, cliffMat, FLOATING_ABYSS_ISLETS.length);
+      const isletCaps = new THREE.InstancedMesh(capGeo, groundMat, FLOATING_ABYSS_ISLETS.length);
+      isletBases.renderOrder = RENDER_ORDER.GROUND_BASE;
+      isletCaps.renderOrder = RENDER_ORDER.GROUND_BASE;
+
+      const dummy = new THREE.Object3D();
+      FLOATING_ABYSS_ISLETS.forEach((islet, i) => {
+        dummy.position.set(islet.x, islet.y, islet.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(islet.scale, islet.scale * 0.75, islet.scale * 0.85);
+        dummy.updateMatrix();
+        isletBases.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(islet.x, islet.y + islet.scale * 0.75 * 1.6, islet.z);
+        dummy.scale.set(islet.scale, 1, islet.scale * 0.85);
+        dummy.updateMatrix();
+        isletCaps.setMatrixAt(i, dummy.matrix);
+      });
+
+      isletBases.instanceMatrix.needsUpdate = true;
+      isletCaps.instanceMatrix.needsUpdate = true;
+      isletBases.computeBoundingSphere();
+      isletCaps.computeBoundingSphere();
+      group.add(isletBases, isletCaps);
     }
 
     scene.add(group);

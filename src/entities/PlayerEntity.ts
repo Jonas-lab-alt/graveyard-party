@@ -3,6 +3,7 @@ import { AssetManager } from '../core/AssetManager';
 import { AudioManager } from '../core/AudioManager';
 import { InputManager } from '../core/InputManager';
 import { CollisionSystem } from '../systems/CollisionSystem';
+import { applyRenderOrder, RENDER_ORDER } from '../rendering/RenderOrder';
 
 export interface PlayerStatsConfig {
   moveSpeed: number;
@@ -21,8 +22,8 @@ export class PlayerEntity {
   private readonly rightLeg: THREE.Mesh;
   private readonly rightArm: THREE.Group;
   private readonly leftArm: THREE.Mesh;
+  private readonly shadowMesh: THREE.Mesh;
   private readonly disposables: THREE.BufferGeometry[] = [];
-  private readonly materials: THREE.Material[] = [];
 
   private x = 0;
   private z = 4.6; // Spawn at Soul Forge Hearth central courtyard
@@ -44,30 +45,23 @@ export class PlayerEntity {
     const shadowGeo = new THREE.PlaneGeometry(1.45, 1.45);
     shadowGeo.rotateX(-Math.PI / 2);
     this.disposables.push(shadowGeo);
-    const shadowMesh = new THREE.Mesh(shadowGeo, assets.getMaterial('contact_shadow')!);
-    shadowMesh.position.y = 0.44;
-    this.group.add(shadowMesh);
+    this.shadowMesh = new THREE.Mesh(shadowGeo, assets.getMaterial('contact_shadow')!);
+    this.shadowMesh.position.y = this.getGroundElevation() + 0.032;
+    this.shadowMesh.renderOrder = RENDER_ORDER.CONTACT_SHADOW;
+    this.group.add(this.shadowMesh);
 
-    this.bodyPivot.position.y = 0.42; // Stands cleanly on courtyard platform / adjusts to ground
+    this.bodyPivot.position.y = this.getGroundElevation(); // Stands cleanly on courtyard / terrain
     this.group.add(this.bodyPivot);
 
     const tunicMat = assets.getMaterial('player_tunic')!;
     const helmetMat = assets.getMaterial('player_helmet')!;
-    const bootMat = new THREE.MeshStandardMaterial({
-      color: 0x161214,
-      roughness: 0.9,
-      metalness: 0.15,
-    });
-    const outlineMat = new THREE.MeshBasicMaterial({
-      color: 0x070a0b,
-      side: THREE.BackSide,
-    });
+    const bootMat = assets.getMaterial('player_boot')!;
+    const outlineMat = assets.getMaterial('ink_outline_backside')!;
     const ironMat = assets.getMaterial('iron_forged')!;
     const steelMat = assets.getMaterial('steel_anvil')!;
     const woodMat = assets.getMaterial('wood_plank')!;
     const apronMat = assets.getMaterial('player_apron')!;
     const faceMat = assets.getMaterial('player_face')!;
-    this.materials.push(bootMat, outlineMat);
 
     const attachInkShell = (
       mesh: THREE.Mesh,
@@ -176,6 +170,7 @@ export class PlayerEntity {
     this.rightArm.add(hammerHead);
 
     this.bodyPivot.add(this.rightArm);
+    applyRenderOrder(this.bodyPivot, RENDER_ORDER.ACTOR);
     scene.add(this.group);
   }
 
@@ -190,8 +185,10 @@ export class PlayerEntity {
   setPosition(x: number, z: number): void {
     this.x = x;
     this.z = z;
+    const groundY = this.getGroundElevation();
     this.group.position.set(this.x, 0, this.z);
-    this.bodyPivot.position.y = this.getGroundElevation();
+    this.shadowMesh.position.y = groundY + 0.032;
+    this.bodyPivot.position.y = groundY;
   }
 
   getFacingLabel(): string {
@@ -248,10 +245,16 @@ export class PlayerEntity {
         10,
         dt
       );
-      this.bodyPivot.position.y =
-        this.getGroundElevation() + Math.sin(elapsed * 3.0) * 0.03;
     }
 
+    const groundY = this.getGroundElevation();
+    if (this.isMoving) {
+      this.bodyPivot.position.y = groundY + Math.abs(Math.sin(this.walkCycle)) * 0.08;
+    } else {
+      this.bodyPivot.position.y = groundY + Math.sin(elapsed * 3.0) * 0.03;
+    }
+
+    this.shadowMesh.position.y = groundY + 0.032;
     this.group.position.set(this.x, 0, this.z);
     this.bodyPivot.rotation.y = this.facingAngle;
   }
@@ -264,6 +267,5 @@ export class PlayerEntity {
 
   dispose(): void {
     this.disposables.forEach((g) => g.dispose());
-    this.materials.forEach((m) => m.dispose());
   }
 }

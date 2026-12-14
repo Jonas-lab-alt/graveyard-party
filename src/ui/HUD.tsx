@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Bug, Compass, Map as MapIcon, Maximize2, Pause, Volume2, VolumeX } from 'lucide-react';
 import { WORLD_REGIONS } from '../data/regions';
 import { HudSnapshot, RegionAccessState } from '../data/types';
@@ -27,18 +28,69 @@ export const HUD: React.FC<HUDProps> = ({
   onToggleOverviewMap,
 }) => {
   const [legendOpen, setLegendOpen] = useState(false);
-  const [bannerText, setBannerText] = useState<string | null>(null);
+  const [visibleBanner, setVisibleBanner] = useState<{
+    id: string;
+    name: string;
+    accessLabel: string;
+    accessColorClass: string;
+  } | null>(null);
 
   useEffect(() => {
-    setBannerText(hud.regionName);
-    const timer = window.setTimeout(() => setBannerText(null), 2400);
+    const info = ACCESS_LABEL[hud.regionAccess];
+    setVisibleBanner({
+      id: hud.regionId,
+      name: hud.regionName,
+      accessLabel: info.text,
+      accessColorClass: info.colorClass,
+    });
+    const timer = window.setTimeout(() => setVisibleBanner(null), 2600);
     return () => window.clearTimeout(timer);
-  }, [hud.regionId, hud.regionName]);
+  }, [hud.regionId, hud.regionName, hud.regionAccess]);
 
   const accessInfo = ACCESS_LABEL[hud.regionAccess];
 
   return (
     <div className="fixed inset-0 z-10 pointer-events-none p-4 flex flex-col justify-between">
+      {/* Transient Region Transition Banner (Top-Center edge, out of gameplay view) */}
+      <div className="pointer-events-none fixed top-20 md:top-4 left-1/2 -translate-x-1/2 z-20 flex justify-center w-max max-w-[calc(100vw-2rem)]">
+        <AnimatePresence mode="wait">
+          {visibleBanner && (
+            <motion.div
+              key={visibleBanner.id}
+              initial={{ opacity: 0, y: -10, scale: 0.96, filter: 'blur(4px)' }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -6, scale: 0.98, filter: 'blur(3px)' }}
+              transition={{
+                duration: 0.45,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="relative px-7 py-2 text-center bg-gradient-to-r from-transparent via-[#0e0b1c]/88 to-transparent"
+            >
+              <motion.div
+                initial={{ scaleX: 0.25, opacity: 0 }}
+                animate={{ scaleX: 1, opacity: 1 }}
+                exit={{ scaleX: 0.4, opacity: 0 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="h-px w-full bg-gradient-to-r from-transparent via-amber-400/65 to-transparent mb-1.5"
+              />
+              <div className="font-display text-sm sm:text-base tracking-[0.22em] uppercase text-amber-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                {visibleBanner.name}
+              </div>
+              <div className={`mt-0.5 text-[10px] font-mono-hud tracking-[0.18em] uppercase ${visibleBanner.accessColorClass} opacity-90`}>
+                {visibleBanner.accessLabel}
+              </div>
+              <motion.div
+                initial={{ scaleX: 0.25, opacity: 0 }}
+                animate={{ scaleX: 1, opacity: 1 }}
+                exit={{ scaleX: 0.4, opacity: 0 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="h-px w-full bg-gradient-to-r from-transparent via-amber-400/65 to-transparent mt-1.5"
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
       {/* Top Row: Left Status & Right Controls */}
       <div className="flex items-start justify-between gap-4">
         {/* Top-Left Region & Day Telemetry */}
@@ -133,15 +185,6 @@ export const HUD: React.FC<HUDProps> = ({
           </button>
         </div>
       </div>
-
-      {/* Transient Region Transition Banner (Upper Center, non-blocking) */}
-      {bannerText && (
-        <div className="self-center -mt-12 bg-[#0e0b1c]/85 border-y border-amber-400/50 px-6 py-1.5 text-center transition-opacity">
-          <div className="font-display text-sm tracking-[0.18em] uppercase text-amber-200">
-            {bannerText}
-          </div>
-        </div>
-      )}
 
       {/* Bottom Row: Center Interaction Prompt/Toast & Right Collapsible Region Directory */}
       <div className="flex items-end justify-between gap-4">

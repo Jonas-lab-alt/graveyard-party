@@ -14,6 +14,14 @@ export class AssetManager {
     return this.textures.get(key);
   }
 
+  hasTexture(key: string): boolean {
+    return this.textures.has(key);
+  }
+
+  getTextureEntries(): Array<[string, THREE.Texture]> {
+    return Array.from(this.textures.entries());
+  }
+
   registerMaterial<T extends THREE.Material>(key: string, mat: T): T {
     this.materials.set(key, mat);
     return mat;
@@ -23,6 +31,14 @@ export class AssetManager {
     return this.materials.get(key);
   }
 
+  hasMaterial(key: string): boolean {
+    return this.materials.has(key);
+  }
+
+  getMaterialEntries(): Array<[string, THREE.Material]> {
+    return Array.from(this.materials.entries());
+  }
+
   registerGeometry<T extends THREE.BufferGeometry>(key: string, geo: T): T {
     this.geometries.set(key, geo);
     return geo;
@@ -30,6 +46,14 @@ export class AssetManager {
 
   getGeometry(key: string): THREE.BufferGeometry | undefined {
     return this.geometries.get(key);
+  }
+
+  hasGeometry(key: string): boolean {
+    return this.geometries.has(key);
+  }
+
+  getGeometryEntries(): Array<[string, THREE.BufferGeometry]> {
+    return Array.from(this.geometries.entries());
   }
 
   getAssetCount(): number {

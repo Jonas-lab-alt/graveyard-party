@@ -10,11 +10,6 @@ export class MiningAssets {
   }
 
   static registerGeometries(assets: AssetManager): void {
-    // Single shard (legacy key)
-    const crystalShard = new THREE.ConeGeometry(0.3, 1.25, 5);
-    crystalShard.translate(0, 0.625, 0);
-    assets.registerGeometry('crystal_shard', crystalShard);
-
     // Multi-shard faceted crystal cluster (3 angled prismatic shards rising from a cluster)
     const sMain = new THREE.ConeGeometry(0.28, 1.32, 5);
     sMain.translate(0, 0.66, 0);

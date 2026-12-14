@@ -76,13 +76,13 @@ export class RoadAssets {
     const rand = seededRand(433);
     ctx.clearRect(0, 0, size, size);
 
-    ctx.fillStyle = '#241b17';
+    ctx.fillStyle = '#121717';
     ctx.fillRect(10, 0, 44, size);
 
     for (let y = 0; y < size; y += 4) {
-      const lW = 2 + Math.floor(rand() * 5);
-      const rW = 2 + Math.floor(rand() * 5);
-      ctx.fillStyle = rand() > 0.5 ? '#241b17' : '#1b2b23';
+      const lW = 2 + Math.floor(rand() * 4);
+      const rW = 2 + Math.floor(rand() * 4);
+      ctx.fillStyle = rand() > 0.45 ? '#1b2b23' : '#182221';
       ctx.fillRect(10 - lW, y, lW, 4);
       ctx.fillRect(54, y, rW, 4);
     }
@@ -103,7 +103,8 @@ export class RoadAssets {
           '#415855',
           '#182221',
           '#0d1212',
-          rand
+          rand,
+          '#1a2e25'
         );
       }
     }
@@ -136,7 +137,7 @@ export class RoadAssets {
     for (let i = 0; i < 8; i++) {
       const px = 10 + Math.floor(rand() * 42);
       const py = Math.floor(rand() * 60);
-      ctx.fillStyle = '#394644';
+      ctx.fillStyle = '#3b2a1e';
       ctx.fillRect(px, py, 3, 2);
     }
     return toCrispTexture(canvas, 1, 1, true, true, false);

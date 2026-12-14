@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AssetManager } from '../core/AssetManager';
 import { PALETTE } from '../assets/Palette';
+import { RENDER_ORDER } from '../rendering/RenderOrder';
 
 interface ParticlePool {
   points: THREE.Points;
@@ -87,20 +88,14 @@ export class AtmosphereEffects {
     }));
 
     // 7. Distant Moon Disc
-    const moonTex = assets.getTexture('moon_disc');
-    if (moonTex) {
+    const moonMat = assets.getMaterial('moon_disc');
+    if (moonMat) {
       const moonGeo = new THREE.PlaneGeometry(7.5, 7.5);
       this.disposables.push(moonGeo);
-      const moonMat = new THREE.MeshBasicMaterial({
-        map: moonTex,
-        transparent: true,
-        depthWrite: false,
-        fog: false,
-      });
-      this.materials.push(moonMat);
       const moon = new THREE.Mesh(moonGeo, moonMat);
       moon.position.set(76, 18, -58);
       moon.lookAt(0, 0, 0);
+      moon.renderOrder = RENDER_ORDER.SKY_MOON;
       this.group.add(moon);
     }
 
@@ -146,6 +141,7 @@ export class AtmosphereEffects {
 
     const points = new THREE.Points(geo, mat);
     points.frustumCulled = false;
+    points.renderOrder = RENDER_ORDER.PARTICLES;
     this.group.add(points);
 
     this.pools.push({ points, positions, basePositions, speeds, count, mode });

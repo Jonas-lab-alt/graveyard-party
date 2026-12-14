@@ -7,6 +7,7 @@ import {
   WORLD_JUNCTIONS,
   WORLD_ROADS,
 } from '../data/worldLayout';
+import { applyRenderOrder, RENDER_ORDER } from '../rendering/RenderOrder';
 
 function seededRand(seed: number): () => number {
   let s = seed >>> 0;
@@ -496,11 +497,11 @@ export class PropsInstancer {
       [-21, 31], [-34, 32.8], [14, 34],
     ];
     const cyanLanterns: Array<[number, number]> = [
-      [-19, -2.5], [-25, -2.5], [-43, 2.5], [-42.5, -13.5], [-50, 1.5], [-28, 10],
+      [-19.0, -3.3], [-25.0, -3.4], [-43.0, 2.7], [-41.8, -11.4], [-49.5, -0.2], [-28.0, 10.0],
     ];
     const purpleLanterns: Array<[number, number]> = [
-      [19, -2.5], [28, -2.5], [38, -8], [40, 12], [-37, -33], [-43, -33],
-      [0, -30], [8, -30], [22.5, -22.5], [-15, -23],
+      [19.0, -2.5], [25.2, -3.0], [38.0, -8.0], [40.0, 12.0], [-37.0, -33.0], [-43.0, -33.0],
+      [-0.8, -31.2], [9.0, -30.6], [23.6, -23.4], [-13.6, -22.2],
     ];
 
     const buildLanternBatch = (coords: Array<[number, number]>, mat: THREE.Material) => {
@@ -813,8 +814,11 @@ export class PropsInstancer {
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
+      mesh.renderOrder = RENDER_ORDER.GROUND_DECALS;
       group.add(mesh);
     };
+
+    applyRenderOrder(group, RENDER_ORDER.STATIC_PROPS);
 
     spawnDecals('decal_moss', 34, [-58, 58], [-38, 38]);
     spawnDecals('decal_cracks', 28, [-56, 56], [-42, 42]);

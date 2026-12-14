@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AssetManager } from '../../core/AssetManager';
+import { BuildingAssetRegistry } from '../buildings/BuildingAssetRegistry';
 import { BuildingAssets } from './buildings/BuildingAssets';
 import { CemeteryAssets } from './cemetery/CemeteryAssets';
 import { GravestoneAssets } from './gravestones/GravestoneAssets';
@@ -23,6 +24,7 @@ export class EnvironmentAssetRegistry {
     BuildingAssets.registerTextures(assets);
     MiningAssets.registerTextures(assets);
     PropAssets.registerTextures(assets);
+    BuildingAssetRegistry.registerTextures(assets);
 
     // Hero pixel-art character textures
     assets.registerTexture('player_face', this.createPlayerFace());
@@ -41,6 +43,7 @@ export class EnvironmentAssetRegistry {
     RuinAssets.registerGeometries(assets);
     MiningAssets.registerGeometries(assets);
     PropAssets.registerGeometries(assets);
+    BuildingAssetRegistry.registerGeometries(assets);
   }
 
   private static createPlayerFace(): THREE.CanvasTexture {

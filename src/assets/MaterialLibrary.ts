@@ -259,24 +259,6 @@ export class MaterialLibrary {
     );
 
     assets.registerMaterial(
-      'cobble_path_short',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          map: tex('cobble_road', 1, 1),
-          bumpMap: optTex('bump_cobble', 1, 1),
-          bumpScale: 0.1,
-          roughness: 0.82,
-          metalness: 0.06,
-          alphaTest: 0.25,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2,
-        }),
-        { enableInkRim: false, stepStrength: 0.36 }
-      )
-    );
-
-    assets.registerMaterial(
       'stone_trail',
       applyGothicPixelShader(
         new THREE.MeshStandardMaterial({
@@ -541,18 +523,6 @@ export class MaterialLibrary {
     );
 
     assets.registerMaterial(
-      'flower_dead',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          color: 0x463d4a,
-          roughness: 0.92,
-          metalness: 0.0,
-        }),
-        { enableInkRim: true, stepStrength: 0.45 }
-      )
-    );
-
-    assets.registerMaterial(
       'grave_soil',
       applyGothicPixelShader(
         new THREE.MeshStandardMaterial({
@@ -705,30 +675,6 @@ export class MaterialLibrary {
     );
 
     assets.registerMaterial(
-      'mushroom_cap',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          color: 0xa855f7,
-          emissive: 0x7e22ce,
-          emissiveIntensity: 0.92,
-          roughness: 0.45,
-        }),
-        { enableInkRim: true, stepStrength: 0.42 }
-      )
-    );
-
-    assets.registerMaterial(
-      'mushroom_stem',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          color: 0xbfc9d1,
-          roughness: 0.8,
-        }),
-        { enableInkRim: true, stepStrength: 0.45 }
-      )
-    );
-
-    assets.registerMaterial(
       'lock_barrier',
       new THREE.MeshBasicMaterial({
         color: PALETTE.arcaneMagenta,
@@ -740,27 +686,40 @@ export class MaterialLibrary {
     );
 
     assets.registerMaterial(
-      'grass_dead',
+      'tunnel_void_dark',
+      new THREE.MeshBasicMaterial({
+        color: 0x05040a,
+      })
+    );
+
+    assets.registerMaterial(
+      'ink_outline_backside',
+      new THREE.MeshBasicMaterial({
+        color: 0x070a0b,
+        side: THREE.BackSide,
+      })
+    );
+
+    assets.registerMaterial(
+      'player_boot',
       applyGothicPixelShader(
         new THREE.MeshStandardMaterial({
-          color: 0x2c4237,
-          roughness: 0.95,
-          metalness: 0.0,
+          color: 0x161214,
+          roughness: 0.9,
+          metalness: 0.15,
         }),
         { enableInkRim: true, stepStrength: 0.45 }
       )
     );
 
     assets.registerMaterial(
-      'bush_dead',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          color: 0x22312c,
-          roughness: 0.95,
-          metalness: 0.0,
-        }),
-        { enableInkRim: true, stepStrength: 0.48 }
-      )
+      'moon_disc',
+      new THREE.MeshBasicMaterial({
+        map: assets.getTexture('moon_disc'),
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+      })
     );
 
     assets.registerMaterial(
@@ -1027,6 +986,192 @@ export class MaterialLibrary {
           metalness: 0.24,
         }),
         { enableInkRim: true, stepStrength: 0.48 }
+      )
+    );
+
+    // Phase 1.3.4 Building & Landmark Production Materials
+    assets.registerMaterial(
+      'weathered_stone_wall',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('weathered_stone_wall', 2, 2),
+          bumpMap: optTex('bump_brick', 2, 2),
+          bumpScale: 0.12,
+          roughness: 0.86,
+          metalness: 0.06,
+        }),
+        { enableInkRim: true, stepStrength: 0.48 }
+      )
+    );
+
+    assets.registerMaterial(
+      'mossy_grave_stone',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('mossy_grave_stone', 1, 1),
+          bumpMap: optTex('bump_brick', 1, 1),
+          bumpScale: 0.12,
+          roughness: 0.88,
+          metalness: 0.05,
+        }),
+        { enableInkRim: true, stepStrength: 0.48 }
+      )
+    );
+
+    assets.registerMaterial(
+      'aged_timber_wall',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('aged_timber_wall', 1, 1),
+          bumpMap: optTex('bump_wood', 1, 1),
+          bumpScale: 0.09,
+          roughness: 0.88,
+          metalness: 0.05,
+        }),
+        { enableInkRim: true, stepStrength: 0.46 }
+      )
+    );
+
+    assets.registerMaterial(
+      'timber_frame_plaster',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('timber_frame_plaster', 1, 1),
+          roughness: 0.9,
+          metalness: 0.04,
+        }),
+        { enableInkRim: true, stepStrength: 0.44 }
+      )
+    );
+
+    assets.registerMaterial(
+      'wood_shingle_roof',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('wood_shingle_roof', 2, 2),
+          bumpMap: optTex('bump_flagstone', 2, 2),
+          bumpScale: 0.1,
+          roughness: 0.85,
+          metalness: 0.04,
+        }),
+        { enableInkRim: true, stepStrength: 0.48 }
+      )
+    );
+
+    assets.registerMaterial(
+      'mossy_roof_slate',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('mossy_roof_slate', 2, 2),
+          bumpMap: optTex('bump_flagstone', 2, 2),
+          bumpScale: 0.1,
+          roughness: 0.84,
+          metalness: 0.08,
+        }),
+        { enableInkRim: true, stepStrength: 0.48 }
+      )
+    );
+
+    assets.registerMaterial(
+      'rusted_iron_trim',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('rusted_iron_trim', 1, 1),
+          roughness: 0.56,
+          metalness: 0.68,
+        }),
+        { enableInkRim: true, stepStrength: 0.44 }
+      )
+    );
+
+    assets.registerMaterial(
+      'ancient_rune_stone',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: assets.getTexture('ancient_rune_stone'),
+          emissive: PALETTE.arcanePurple,
+          emissiveMap: assets.getTexture('ancient_rune_stone'),
+          emissiveIntensity: 0.62,
+          roughness: 0.72,
+          metalness: 0.16,
+        }),
+        { enableInkRim: true, stepStrength: 0.44 }
+      )
+    );
+
+    assets.registerMaterial(
+      'forge_sign_emblem',
+      new THREE.MeshStandardMaterial({
+        map: assets.getTexture('forge_sign_emblem'),
+        emissive: 0xd97706,
+        emissiveMap: assets.getTexture('forge_sign_emblem'),
+        emissiveIntensity: 0.38,
+        alphaTest: 0.35,
+        side: THREE.DoubleSide,
+        roughness: 0.55,
+        metalness: 0.4,
+      })
+    );
+
+    assets.registerMaterial(
+      'cemetery_plaque',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: assets.getTexture('cemetery_plaque'),
+          roughness: 0.85,
+          metalness: 0.05,
+        }),
+        { enableInkRim: false, stepStrength: 0.36 }
+      )
+    );
+
+    assets.registerMaterial(
+      'hollow_bark_tex',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('hollow_bark_tex', 1, 2),
+          bumpMap: optTex('bump_wood', 1, 2),
+          bumpScale: 0.11,
+          roughness: 0.94,
+          metalness: 0.03,
+        }),
+        { enableInkRim: true, stepStrength: 0.48 }
+      )
+    );
+
+    assets.registerMaterial(
+      'grove_thatch_moss',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('grove_thatch_moss', 2, 2),
+          roughness: 0.92,
+          metalness: 0.02,
+        }),
+        { enableInkRim: true, stepStrength: 0.46 }
+      )
+    );
+
+    assets.registerMaterial(
+      'pilgrim_canvas_tarp',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('pilgrim_canvas_tarp', 2, 2),
+          roughness: 0.9,
+          metalness: 0.02,
+        }),
+        { enableInkRim: true, stepStrength: 0.42 }
+      )
+    );
+
+    assets.registerMaterial(
+      'corrugated_iron_roof',
+      applyGothicPixelShader(
+        new THREE.MeshStandardMaterial({
+          map: tex('corrugated_iron_roof', 2, 2),
+          roughness: 0.62,
+          metalness: 0.58,
+        }),
+        { enableInkRim: true, stepStrength: 0.46 }
       )
     );
   }

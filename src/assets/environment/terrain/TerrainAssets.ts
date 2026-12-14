@@ -472,11 +472,14 @@ export class TerrainAssets {
     const rand = seededRand(919);
     ctx.fillStyle = '#787878';
     ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 42; i++) {
-      const px = Math.floor(rand() * 16) * 4;
-      const py = Math.floor(rand() * 16) * 4;
-      ctx.fillStyle = rand() > 0.5 ? '#a4a4a4' : '#585858';
-      ctx.fillRect(px, py, 4, 4);
+    // Cohesive earthen soil & stone ridge clusters instead of noisy random squares
+    for (let i = 0; i < 22; i++) {
+      const px = Math.floor(rand() * 8) * 8;
+      const py = Math.floor(rand() * 8) * 8;
+      ctx.fillStyle = '#9c9c9c';
+      ctx.fillRect(px + 1, py + 1, 6, 3);
+      ctx.fillStyle = '#5c5c5c';
+      ctx.fillRect(px + 1, py + 4, 6, 2);
     }
     return toCrispTexture(canvas, 1, 1, false);
   }

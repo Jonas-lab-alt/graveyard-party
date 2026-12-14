@@ -27,6 +27,8 @@ export class PropAssets {
     unitBox.translate(0, 0.5, 0);
     assets.registerGeometry('unit_box_bottom', unitBox);
 
+    assets.registerGeometry('unit_box_center', new THREE.BoxGeometry(1, 1, 1));
+
     const fencePost = new THREE.BoxGeometry(0.36, 1.35, 0.36);
     fencePost.translate(0, 0.675, 0);
     assets.registerGeometry('fence_post', fencePost);
@@ -34,10 +36,6 @@ export class PropAssets {
     const fenceRail = new THREE.BoxGeometry(2.0, 0.15, 0.14);
     fenceRail.translate(0, 0.075, 0);
     assets.registerGeometry('fence_rail', fenceRail);
-
-    const fenceBar = new THREE.BoxGeometry(0.1, 0.9, 0.1);
-    fenceBar.translate(0, 0.45, 0);
-    assets.registerGeometry('fence_bar', fenceBar);
 
     const brazierBowl = new THREE.CylinderGeometry(0.46, 0.28, 0.35, 6);
     brazierBowl.translate(0, 0.175, 0);

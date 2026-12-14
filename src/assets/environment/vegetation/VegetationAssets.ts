@@ -37,15 +37,6 @@ export class VegetationAssets {
       'briar_card',
       createCrossedCardGeometry(0.72, 0.58, 2, 1, 4, 2, false)
     );
-
-    // Preserve legacy stem/cap geometry keys for compatibility
-    const mushroomStem = new THREE.CylinderGeometry(0.08, 0.12, 0.32, 5);
-    mushroomStem.translate(0, 0.16, 0);
-    assets.registerGeometry('mushroom_stem', mushroomStem);
-
-    const mushroomCap = new THREE.ConeGeometry(0.28, 0.22, 6);
-    mushroomCap.translate(0, 0.11, 0);
-    assets.registerGeometry('mushroom_cap', mushroomCap);
   }
 
   // 128x64 transparent pixel-art foliage atlas (4x2 32x32 sprites with crisp dark ink outlines)

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BuildingAssetRegistry } from '../assets/buildings/BuildingAssetRegistry';
 import { AssetManager } from '../core/AssetManager';
 import { WORLD_REGIONS } from '../data/regions';
 import { ColliderBox, InteractableObject } from '../data/types';
@@ -17,6 +18,7 @@ export class WorldManager {
   private readonly atmosphere: AtmosphereEffects;
 
   constructor(scene: THREE.Scene, assets: AssetManager) {
+    BuildingAssetRegistry.clearFootprints();
     TerrainBuilder.build(scene, assets, this.disposables);
     this.forge = SoulForgeBuilder.build(scene, assets, this.disposables);
     this.colliders.push(...this.forge.colliders);
