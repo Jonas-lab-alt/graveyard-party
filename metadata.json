@@ -1,0 +1,6 @@
+{
+  "name": "Graveyard Blacksmith: Soul-Forger",
+  "description": "Dark fantasy pixel-art 2.5D semi-open world exploration and forging RPG built with Three.js and TypeScript.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

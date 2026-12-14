@@ -1,0 +1,9 @@
+# Region Visual Guide — Seven Connected Regions
+
+1. **Soul Forge Hearth (Central Safe Hub, `0, 0`)**: Warm amber candlelight (`0xff8a2b`), elevated octagonal stone hearth courtyard, glowing furnace grate & bellows, quench water trough, weapon/tool sprite racks, perimeter lantern gate ring.
+2. **Old Cemetery (West, `-38, -2`)**: Atmospheric moss-slate earth, intentional burial rows with **carved headstones & stone burial curbs** (`gravestones_atlas`, `grave_border`), wilted lavender grave flowers, mausoleums with wrought-iron spear gates, ossuary obelisk, spectral cyan lanterns.
+3. **Mourning Grove (East, `40, 2`)**: Dense dark woods with **mossy-bark twisted trees** (`mossy_bark`) crowned by crooked twig/moss sprite canopies (`tree_twigs_alpha`), fallen logs, creeping gnarled roots, thorny bramble cards, forest ferns, leaf-litter decals, and **glowing multi-cap purple soul mushrooms** (`vegetation_mushroom`).
+4. **Broken Pilgrim Road (South, `0, 30`)**: Warm dusty ochre-umber earth, cobblestone main spine, ruined toll checkpoint, pilgrim shrine, abandoned wagons with spoked pixel wheels, dry roadside briars, stone milestones, and directional arrow signpost.
+5. **Forgotten Chapel (North, `4, -39`)**: Moonlit violet-silver glow, stepped Gothic nave with stone buttresses, winged gargoyles, stained-glass rose window, cloaked statues, ruined courtyard walls, and shattered glass floor shards.
+6. **Sealed Crypt (Northwest, `-40, -41`)**: Deep arcane purple lighting, jagged cliff crags with protruding purple crystal clusters, rune-sealed facade, guardian statues, floor rune slabs, skulls, and cobwebs.
+7. **Forgotten Mine (Southwest, `-46, 38`)**: Cool cyan-slate excavation yard, diagonal-braced timber mine portal, rail tracks with wheeled crystal minecart, **multi-shard glowing blue crystal clusters** (`crystal_cluster`), mineral-veined ore mounds, pickaxe & shovel rack, and ore gravel decals.
