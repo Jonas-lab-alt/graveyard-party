@@ -1,8 +1,48 @@
-import { GamePhaseState, InteractableObject, RegionAccessState, RegionId } from '../data/types';
+import {
+  GamePhaseState,
+  InteractableObject,
+  LockedEntranceProximity,
+  RegionAccessState,
+  RegionId,
+} from '../data/types';
+
+export interface RegionTransitionPayload {
+  regionId: RegionId;
+  name: string;
+  subtitle: string;
+  description: string;
+  accessState: RegionAccessState;
+  previousRegionId: RegionId | null;
+  discovered: boolean;
+}
+
+export interface RegionExitPayload {
+  regionId: RegionId;
+  name: string;
+  nextRegionId: RegionId;
+}
+
+export interface RegionDiscoveredPayload {
+  regionId: RegionId;
+  name: string;
+  subtitle: string;
+  description: string;
+  accessState: RegionAccessState;
+  discoveredCount: number;
+  totalRegions: number;
+}
+
+export interface LockedEntranceNearbyPayload {
+  entrance: LockedEntranceProximity | null;
+}
 
 export interface GameEvents {
   'state:changed': { state: GamePhaseState };
   'region:changed': { regionId: RegionId; name: string; accessState: RegionAccessState };
+  'region:entered': RegionTransitionPayload;
+  'region:exited': RegionExitPayload;
+  'region:discovered': RegionDiscoveredPayload;
+  'region:locked-entrance-nearby': LockedEntranceNearbyPayload;
   'interactable:nearby': { interactable: InteractableObject | null };
   'interactable:triggered': { interactable: InteractableObject };
   'audio:muteChanged': { isMuted: boolean };

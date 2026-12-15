@@ -1,4 +1,5 @@
 import { Vec2 } from '../data/types';
+import { WORLD_PLATEAU_EDGE_MARGIN } from '../data/worldBoundaries';
 import { OUTER_WORLD_POLYGON } from '../data/worldLayout';
 import { clampPointToPolygon } from '../utils/geometryMath';
 import { CollisionRegistry } from './CollisionRegistry';
@@ -41,7 +42,7 @@ interface NarrowPhaseHit {
 
 const MAX_DEBUG_CONTACTS = 16;
 const SOLVER_ITERATIONS = 3;
-const WORLD_EDGE_MARGIN = 1.25;
+const WORLD_EDGE_MARGIN = WORLD_PLATEAU_EDGE_MARGIN;
 
 export class CollisionSystem {
   readonly registry: CollisionRegistry;
@@ -134,8 +135,8 @@ export class CollisionSystem {
     const stepDx = desiredDx / adaptiveSteps;
     const stepDz = desiredDz / adaptiveSteps;
 
-    // Single swept broad-phase query covering the full motion + safety margin
-    const pad = r + 0.35;
+    // Single swept broad-phase query covering full motion + iterative push diameter
+    const pad = r * 2 + 0.35;
     this.registry.queryNearby(
       Math.min(cx, targetCx) - pad,
       Math.max(cx, targetCx) + pad,

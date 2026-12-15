@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Engine } from '../core/Engine';
+import { EventBus } from '../core/EventBus';
 import { HudSnapshot } from '../data/types';
 import { HUD } from './HUD';
 import { PauseModal } from './PauseModal';
@@ -12,7 +13,12 @@ const INITIAL_HUD: HudSnapshot = {
   gameState: 'title',
   regionId: 'soul_forge_hearth',
   regionName: 'Soul Forge Hearth',
+  regionSubtitle: 'Safe Hub · Central Workshop',
   regionAccess: 'safe_hub',
+  previousRegionId: null,
+  isCurrentRegionDiscovered: true,
+  discoveredRegionIds: ['soul_forge_hearth'],
+  nearbyLockedEntrance: null,
   playerX: 0,
   playerZ: 4.6,
   facingLabel: 'S',
@@ -26,6 +32,7 @@ const INITIAL_HUD: HudSnapshot = {
 export const GameShell: React.FC = () => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<Engine | null>(null);
+  const [bus, setBus] = useState<EventBus | null>(null);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [integerScale, setIntegerScale] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
@@ -38,11 +45,17 @@ export const GameShell: React.FC = () => {
       setHud(snapshot);
     });
     engineRef.current = engine;
+    setBus(engine.bus);
 
     const onKeyDown = (e: KeyboardEvent) => {
+      const state = engineRef.current?.gameState.getState();
       if (e.code === 'Tab') {
         e.preventDefault();
-        setOverviewOpen((v) => !v);
+        if (state === 'playing') {
+          setOverviewOpen((v) => !v);
+        }
+      } else if (e.code === 'Escape') {
+        setOverviewOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -51,8 +64,19 @@ export const GameShell: React.FC = () => {
       window.removeEventListener('keydown', onKeyDown);
       engine.dispose();
       engineRef.current = null;
+      setBus(null);
     };
   }, []);
+
+  useEffect(() => {
+    engineRef.current?.setUiModalOpen(overviewOpen);
+  }, [overviewOpen]);
+
+  useEffect(() => {
+    if (hud.gameState === 'title' && overviewOpen) {
+      setOverviewOpen(false);
+    }
+  }, [hud.gameState, overviewOpen]);
 
   return (
     <div className="relative w-screen h-screen bg-[#090714] overflow-hidden flex items-center justify-center">
@@ -69,6 +93,7 @@ export const GameShell: React.FC = () => {
       {hud.gameState !== 'title' && (
         <HUD
           hud={hud}
+          bus={bus}
           onToggleMute={() => engineRef.current?.toggleMute()}
           onTogglePause={() => engineRef.current?.togglePause()}
           onToggleDebug={() => engineRef.current?.toggleDebugMode()}
@@ -80,6 +105,7 @@ export const GameShell: React.FC = () => {
       {overviewOpen && hud.gameState !== 'title' && (
         <WorldOverviewModal
           currentRegionId={hud.regionId}
+          discoveredRegionIds={hud.discoveredRegionIds}
           playerX={hud.playerX}
           playerZ={hud.playerZ}
           debugMode={hud.debugMode}

@@ -1,20 +1,16 @@
 import * as THREE from 'three';
+import { CAMERA_BOUNDARY_CONFIG, CameraBoundaryConfig } from '../data/worldBoundaries';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from './RendererSetup';
 
 // Exact 16 pixels per world unit at 640x360 logical resolution
-const FRUSTUM_HEIGHT = 22.5;
+const FRUSTUM_HEIGHT = CAMERA_BOUNDARY_CONFIG.cameraExtent.frustumHeight;
 const FRUSTUM_WIDTH = FRUSTUM_HEIGHT * (LOGICAL_WIDTH / LOGICAL_HEIGHT); // 40.0
 const PIXEL_WORLD_UNIT = FRUSTUM_WIDTH / LOGICAL_WIDTH; // 0.0625
 
 const CAMERA_OFFSET_Y = 30;
 const CAMERA_OFFSET_Z = 22;
 
-const CAM_BOUNDS = {
-  minX: -52,
-  maxX: 52,
-  minZ: -44,
-  maxZ: 42,
-};
+const CAM_BOUNDS = CAMERA_BOUNDARY_CONFIG.cameraExtent;
 
 export class CameraController {
   readonly camera: THREE.OrthographicCamera;
@@ -34,14 +30,30 @@ export class CameraController {
     this.applyTransform();
   }
 
+  getBoundaryConfig(): Readonly<CameraBoundaryConfig> {
+    return CAMERA_BOUNDARY_CONFIG;
+  }
+
+  getFocusX(): number {
+    return this.focusX;
+  }
+
+  getFocusZ(): number {
+    return this.focusZ;
+  }
+
   snapTo(x: number, z: number): void {
-    this.focusX = THREE.MathUtils.clamp(x, CAM_BOUNDS.minX, CAM_BOUNDS.maxX);
-    this.focusZ = THREE.MathUtils.clamp(z, CAM_BOUNDS.minZ, CAM_BOUNDS.maxZ);
+    this.focusX = CAMERA_BOUNDARY_CONFIG.clampingEnabled
+      ? THREE.MathUtils.clamp(x, CAM_BOUNDS.minX, CAM_BOUNDS.maxX)
+      : x;
+    this.focusZ = CAMERA_BOUNDARY_CONFIG.clampingEnabled
+      ? THREE.MathUtils.clamp(z, CAM_BOUNDS.minZ, CAM_BOUNDS.maxZ)
+      : z;
     this.applyTransform();
   }
 
   setZoom(nextZoom: number): void {
-    this.zoom = THREE.MathUtils.clamp(nextZoom, 0.72, 1.35);
+    this.zoom = THREE.MathUtils.clamp(nextZoom, CAM_BOUNDS.minZoom, CAM_BOUNDS.maxZoom);
     this.camera.zoom = this.zoom;
     this.camera.updateProjectionMatrix();
   }
@@ -51,8 +63,12 @@ export class CameraController {
   }
 
   follow(targetX: number, targetZ: number, dt: number): void {
-    const clampedX = THREE.MathUtils.clamp(targetX, CAM_BOUNDS.minX, CAM_BOUNDS.maxX);
-    const clampedZ = THREE.MathUtils.clamp(targetZ, CAM_BOUNDS.minZ, CAM_BOUNDS.maxZ);
+    const clampedX = CAMERA_BOUNDARY_CONFIG.clampingEnabled
+      ? THREE.MathUtils.clamp(targetX, CAM_BOUNDS.minX, CAM_BOUNDS.maxX)
+      : targetX;
+    const clampedZ = CAMERA_BOUNDARY_CONFIG.clampingEnabled
+      ? THREE.MathUtils.clamp(targetZ, CAM_BOUNDS.minZ, CAM_BOUNDS.maxZ)
+      : targetZ;
 
     this.focusX = THREE.MathUtils.damp(this.focusX, clampedX, 8.5, dt);
     this.focusZ = THREE.MathUtils.damp(this.focusZ, clampedZ, 8.5, dt);

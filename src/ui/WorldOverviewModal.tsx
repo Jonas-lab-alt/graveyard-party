@@ -11,6 +11,7 @@ import { RegionAccessState, RegionId } from '../data/types';
 
 interface WorldOverviewModalProps {
   currentRegionId: RegionId;
+  discoveredRegionIds?: RegionId[];
   playerX: number;
   playerZ: number;
   debugMode: boolean;
@@ -42,6 +43,7 @@ const REGION_STROKE: Record<RegionAccessState, string> = {
 
 export const WorldOverviewModal: React.FC<WorldOverviewModalProps> = ({
   currentRegionId,
+  discoveredRegionIds = [],
   playerX,
   playerZ,
   debugMode,
@@ -59,7 +61,7 @@ export const WorldOverviewModal: React.FC<WorldOverviewModalProps> = ({
               World Architecture Overview
             </h2>
             <p className="text-xs font-mono-hud text-slate-400">
-              Shared XZ Coordinate System · Player Position ({playerX}, {playerZ}) · Tab to Close
+              Shared XZ Coordinate System · Player Position ({playerX}, {playerZ}) · Explored {discoveredRegionIds.length}/{WORLD_REGIONS.length} · Tab to Close
               {debugMode ? ' · Debug Mode: Click any region to inspect' : ''}
             </p>
           </div>

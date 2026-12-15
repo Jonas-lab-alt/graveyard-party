@@ -4,7 +4,7 @@ import { AssetManager } from '../core/AssetManager';
 import { CollisionLayer } from '../data/playerMovementConfig';
 import { WORLD_REGIONS } from '../data/regions';
 import { ColliderBox, InteractableObject, RegionId } from '../data/types';
-import { OUTER_WORLD_POLYGON } from '../data/worldLayout';
+import { WORLD_BOUNDARY_SEGMENTS } from '../data/worldBoundaries';
 import { CollisionRegistry } from '../systems/CollisionRegistry';
 import { pointInPolygon } from '../utils/geometryMath';
 import { AtmosphereEffects } from './AtmosphereEffects';
@@ -78,20 +78,20 @@ export class WorldManager {
       this.collisionRegistry.registerFromColliderBox(box, regionId);
     }
 
-    // Register outer plateau cliff boundary edges as static blocking segments
-    for (let i = 0; i < OUTER_WORLD_POLYGON.length; i++) {
-      const a = OUTER_WORLD_POLYGON[i];
-      const b = OUTER_WORLD_POLYGON[(i + 1) % OUTER_WORLD_POLYGON.length];
+    // Register centralized outer plateau cliff boundary segments
+    for (const seg of WORLD_BOUNDARY_SEGMENTS) {
       this.collisionRegistry.register({
-        id: `world_cliff_boundary_${i}`,
-        objectId: 'outer_plateau_cliff',
+        id: seg.id,
+        objectId: seg.visualReference ?? 'outer_plateau_cliff',
         type: 'segment',
-        ax: a.x,
-        az: a.z,
-        bx: b.x,
-        bz: b.z,
-        thickness: 0.72,
+        regionId: seg.regionId === 'world_perimeter' ? undefined : seg.regionId,
+        ax: seg.coordinates.ax,
+        az: seg.coordinates.az,
+        bx: seg.coordinates.bx,
+        bz: seg.coordinates.bz,
+        thickness: seg.coordinates.thickness,
         layer: CollisionLayer.BOUNDARY,
+        enabled: seg.collisionEnabled,
         tag: 'boundary',
       });
     }

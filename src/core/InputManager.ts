@@ -42,6 +42,7 @@ export class InputManager {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
+    window.addEventListener('contextmenu', this.onBlur);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
@@ -91,6 +92,11 @@ export class InputManager {
     return axes;
   }
 
+  clear(): void {
+    this.heldKeys.clear();
+    this.justPressedKeys.clear();
+  }
+
   endFrame(): void {
     this.justPressedKeys.clear();
   }
@@ -100,6 +106,7 @@ export class InputManager {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('contextmenu', this.onBlur);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 }

@@ -65,12 +65,38 @@ export interface RegionLightingConfig {
   ambientIntensity: number;
 }
 
+export interface LockedEntranceDef {
+  id: string;
+  label: string;
+  regionId: RegionId;
+  regionName: string;
+  position: Vec2;
+  proximityRadius: number;
+  lockedMessage: string;
+}
+
+export interface LockedEntranceProximity {
+  entranceId: string;
+  label: string;
+  regionId: RegionId;
+  regionName: string;
+  lockedMessage: string;
+  distance: number;
+}
+
+export interface RegionDiscoverySnapshot {
+  discoveredIds: RegionId[];
+  timestamps: Partial<Record<RegionId, number>>;
+}
+
 export interface RegionDefinition {
   id: RegionId;
   name: string;
   subtitle: string;
+  description: string;
   type: RegionType;
   accessState: RegionAccessState;
+  initiallyDiscovered?: boolean;
   worldPosition: Vec2;
   dimensions: RegionDimensions;
   bounds: RectBounds;
@@ -79,6 +105,7 @@ export interface RegionDefinition {
   exits: RegionGateway[];
   connectedRegionIds: RegionId[];
   priority: number;
+  lockedEntrance?: LockedEntranceDef;
   environment: RegionEnvironmentConfig;
   lighting: RegionLightingConfig;
   landmarks: LandmarkDef[];
@@ -135,7 +162,12 @@ export interface HudSnapshot {
   gameState: GamePhaseState;
   regionId: RegionId;
   regionName: string;
+  regionSubtitle: string;
   regionAccess: RegionAccessState;
+  previousRegionId: RegionId | null;
+  isCurrentRegionDiscovered: boolean;
+  discoveredRegionIds: RegionId[];
+  nearbyLockedEntrance: LockedEntranceProximity | null;
   playerX: number;
   playerZ: number;
   facingLabel: string;

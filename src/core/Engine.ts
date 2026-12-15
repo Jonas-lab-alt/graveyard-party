@@ -18,12 +18,14 @@ export class Engine {
   readonly audio = new AudioManager(this.bus);
   readonly gameState = new GameStateManager(this.bus);
 
+  private readonly container: HTMLElement;
   private readonly rendererSetup: RendererSetup;
   private readonly worldScene: WorldScene;
   private readonly clock = new THREE.Clock();
 
   private frameId = 0;
   private disposed = false;
+  private uiModalOpen = false;
   private toastMessage: string | null = null;
   private toastTimer = 0;
   private fpsAccum = 0;
@@ -37,13 +39,14 @@ export class Engine {
   };
 
   private readonly onWheelBound = (e: WheelEvent): void => {
-    if (this.gameState.getState() !== 'playing') return;
+    if (this.gameState.getState() !== 'playing' || this.uiModalOpen) return;
     const current = this.worldScene.cameraController.getZoom();
     const next = current - Math.sign(e.deltaY) * 0.08;
     this.worldScene.cameraController.setZoom(next);
   };
 
   constructor(container: HTMLElement, onHudUpdate: (snapshot: HudSnapshot) => void) {
+    this.container = container;
     this.onHudUpdate = onHudUpdate;
 
     // Create WorldScene first, then RendererSetup attaches to scene.environment
@@ -71,8 +74,25 @@ export class Engine {
       this.pushHudSnapshot();
     });
 
+    this.bus.on('region:entered', () => {
+      this.pushHudSnapshot();
+    });
+
+    this.bus.on('region:locked-entrance-nearby', () => {
+      this.pushHudSnapshot();
+    });
+
+    this.bus.on('state:changed', ({ state }) => {
+      if (state !== 'playing') {
+        this.input.clear();
+      }
+      if (state === 'title') {
+        this.uiModalOpen = false;
+      }
+    });
+
     window.addEventListener('resize', this.onResizeBound);
-    container.addEventListener('wheel', this.onWheelBound, { passive: true });
+    this.container.addEventListener('wheel', this.onWheelBound, { passive: true });
 
     if (import.meta.env.DEV) {
       (window as unknown as { __SOULFORGER_ENGINE__?: Engine }).__SOULFORGER_ENGINE__ = this;
@@ -147,11 +167,28 @@ export class Engine {
     return this.worldScene.getNavigationDiagnostics();
   }
 
+  getRegionDiagnostics() {
+    return this.worldScene.getRegionDiagnostics();
+  }
+
+  getPathDiagnostics() {
+    return this.worldScene.getPathDiagnostics();
+  }
+
+  validatePathsClearance() {
+    return this.worldScene.validatePathsClearance();
+  }
+
+  getBoundaryDiagnostics() {
+    return this.worldScene.getBoundaryDiagnostics();
+  }
+
   startGame(): void {
+    const isFromTitle = this.gameState.getState() === 'title';
     this.audio.unlock();
     this.audio.playUiClick();
     this.gameState.setState('playing');
-    this.worldScene.onEnterPlaying();
+    this.worldScene.onEnterPlaying(isFromTitle);
     this.pushHudSnapshot();
   }
 
@@ -185,6 +222,13 @@ export class Engine {
     return next;
   }
 
+  setUiModalOpen(open: boolean): void {
+    this.uiModalOpen = open;
+    if (open) {
+      this.input.clear();
+    }
+  }
+
   debugTeleport(x: number, z: number): void {
     if (!this.gameState.isDebugMode()) return;
     this.audio.playUiClick();
@@ -205,7 +249,7 @@ export class Engine {
         if (this.input.wasAnyJustPressed(['Enter', 'Space'])) {
           this.startGame();
         }
-      } else {
+      } else if (!this.uiModalOpen) {
         if (this.input.wasAnyJustPressed(['Escape', 'KeyP'])) {
           this.togglePause();
         }
@@ -231,7 +275,9 @@ export class Engine {
       this.worldScene.update(
         dt,
         elapsed,
-        this.gameState.getState(),
+        this.uiModalOpen && this.gameState.getState() === 'playing'
+          ? 'paused'
+          : this.gameState.getState(),
         this.input,
         this.audio
       );
@@ -322,6 +368,10 @@ export class Engine {
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
     window.removeEventListener('resize', this.onResizeBound);
+    this.container.removeEventListener('wheel', this.onWheelBound);
+    if (import.meta.env.DEV) {
+      delete (window as unknown as { __SOULFORGER_ENGINE__?: Engine }).__SOULFORGER_ENGINE__;
+    }
     this.input.dispose();
     this.audio.dispose();
     this.worldScene.dispose();
