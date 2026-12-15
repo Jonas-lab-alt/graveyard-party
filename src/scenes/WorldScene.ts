@@ -10,7 +10,7 @@ import { InputManager } from '../core/InputManager';
 import { LoadingManager } from '../core/LoadingManager';
 import { GamePhaseState, HudSnapshot } from '../data/types';
 import { PlayerEntity } from '../entities/PlayerEntity';
-import { CameraController } from '../rendering/CameraController';
+import { CameraManager } from '../rendering/CameraManager';
 import { LightingRig } from '../rendering/LightingRig';
 import { CollisionSystem } from '../systems/CollisionSystem';
 import { InteractionSystem } from '../systems/InteractionSystem';
@@ -19,7 +19,7 @@ import { WorldManager } from '../world/WorldManager';
 
 export class WorldScene {
   readonly scene = new THREE.Scene();
-  readonly cameraController = new CameraController();
+  readonly cameraManager = new CameraManager();
   private readonly lighting: LightingRig;
   private readonly world: WorldManager;
   private readonly player: PlayerEntity;
@@ -51,17 +51,20 @@ export class WorldScene {
       audio
     );
 
-    this.cameraController.snapTo(this.player.getX(), this.player.getZ());
+    this.cameraManager.setTarget(this.player.group);
+    this.cameraManager.setMode('title_pan');
+    this.cameraManager.snapTo();
   }
 
   onEnterPlaying(): void {
-    this.cameraController.snapTo(this.player.getX(), this.player.getZ());
+    this.cameraManager.setMode('follow');
+    this.cameraManager.snapTo();
   }
 
   teleportForDebug(x: number, z: number): void {
     const resolved = this.collision.resolveMovement(x, z, 0.52);
     this.player.setPosition(resolved.x, resolved.z);
-    this.cameraController.snapTo(resolved.x, resolved.z);
+    this.cameraManager.snapTo();
     this.lighting.followTarget(resolved.x, resolved.z);
     this.regionSystem.update(resolved.x, resolved.z);
     this.interactionSystem.update(resolved.x, resolved.z);
@@ -77,7 +80,8 @@ export class WorldScene {
     this.world.update(elapsed, dt);
 
     if (gameState === 'title') {
-      this.cameraController.updateTitlePan(elapsed);
+      this.cameraManager.setMode('title_pan');
+      this.cameraManager.update(dt, elapsed);
       this.lighting.followTarget(0, 0);
       return;
     }
@@ -87,7 +91,8 @@ export class WorldScene {
       const px = this.player.getX();
       const pz = this.player.getZ();
 
-      this.cameraController.follow(px, pz, dt);
+      this.cameraManager.setMode('follow');
+      this.cameraManager.update(dt, elapsed);
       this.lighting.followTarget(px, pz);
       this.regionSystem.update(px, pz);
       this.interactionSystem.update(px, pz);
@@ -108,6 +113,7 @@ export class WorldScene {
     toastMessage: string | null
   ): HudSnapshot {
     const region = this.regionSystem.getCurrentRegion();
+    const debugMode = stateMgr.isDebugMode();
     return {
       day: stateMgr.getDay(),
       dayPhase: stateMgr.getDayPhase(),
@@ -120,9 +126,10 @@ export class WorldScene {
       facingLabel: this.player.getFacingLabel(),
       fps,
       isMuted: audio.getMuted(),
-      debugMode: stateMgr.isDebugMode(),
+      debugMode,
       nearbyInteractable: this.interactionSystem.getActiveTarget(),
       toastMessage,
+      cameraDebug: debugMode ? this.cameraManager.getDebugSnapshot() : null,
     };
   }
 

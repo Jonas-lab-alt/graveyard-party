@@ -34,13 +34,18 @@ export class Engine {
 
   private readonly onResizeBound = (): void => {
     this.rendererSetup.handleResize();
+    const canvas = this.rendererSetup.renderer.domElement;
+    this.worldScene.cameraManager.onViewportResize(
+      canvas.clientWidth || window.innerWidth,
+      canvas.clientHeight || window.innerHeight
+    );
   };
 
   private readonly onWheelBound = (e: WheelEvent): void => {
     if (this.gameState.getState() !== 'playing') return;
-    const current = this.worldScene.cameraController.getZoom();
+    const current = this.worldScene.cameraManager.getZoom();
     const next = current - Math.sign(e.deltaY) * 0.08;
-    this.worldScene.cameraController.setZoom(next);
+    this.worldScene.cameraManager.setZoom(next);
   };
 
   constructor(container: HTMLElement, onHudUpdate: (snapshot: HudSnapshot) => void) {
@@ -61,7 +66,7 @@ export class Engine {
     if (!this.rendererSetup.isSoftwareGl) {
       this.rendererSetup.renderer.compile(
         this.worldScene.scene,
-        this.worldScene.cameraController.camera
+        this.worldScene.cameraManager.camera
       );
     }
 
@@ -178,7 +183,24 @@ export class Engine {
   toggleIntegerScale(): boolean {
     const next = !this.rendererSetup.getIntegerScaleMode();
     this.rendererSetup.setIntegerScaleMode(next);
+    const canvas = this.rendererSetup.renderer.domElement;
+    this.worldScene.cameraManager.onViewportResize(
+      canvas.clientWidth || window.innerWidth,
+      canvas.clientHeight || window.innerHeight
+    );
     return next;
+  }
+
+  getCameraManager() {
+    return this.worldScene.cameraManager;
+  }
+
+  getCanvasDisplaySize(): { width: number; height: number } {
+    const canvas = this.rendererSetup.renderer.domElement;
+    return {
+      width: canvas.clientWidth || parseFloat(canvas.style.width) || 640,
+      height: canvas.clientHeight || parseFloat(canvas.style.height) || 360,
+    };
   }
 
   debugTeleport(x: number, z: number): void {
@@ -234,7 +256,7 @@ export class Engine {
 
       this.rendererSetup.renderer.render(
         this.worldScene.scene,
-        this.worldScene.cameraController.camera
+        this.worldScene.cameraManager.camera
       );
 
       this.input.endFrame();
@@ -262,7 +284,7 @@ export class Engine {
     };
 
     if (this.rendererSetup.isSoftwareGl) {
-      this.frameId = window.setTimeout(tick, 16);
+      this.frameId = requestAnimationFrame(tick);
     } else {
       this.frameId = requestAnimationFrame(tick);
     }
@@ -271,19 +293,24 @@ export class Engine {
   private afterDraw(cb: () => void): void {
     const gl = this.rendererSetup.renderer.getContext() as WebGL2RenderingContext;
     if (!gl.fenceSync) {
-      this.frameId = window.setTimeout(cb, 80);
+      this.frameId = requestAnimationFrame(cb);
       return;
     }
     const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
+    let polls = 0;
     const poll = () => {
-      if (this.disposed) return;
+      if (this.disposed) {
+        if (sync) gl.deleteSync(sync);
+        return;
+      }
+      polls++;
       const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
-      if (state === gl.UNSIGNALED) {
+      if (state === gl.UNSIGNALED && polls < 8) {
         this.frameId = window.setTimeout(poll, 5);
       } else {
         if (sync) gl.deleteSync(sync);
-        this.frameId = window.setTimeout(cb, 80);
+        this.frameId = requestAnimationFrame(cb);
       }
     };
     this.frameId = window.setTimeout(poll, 5);

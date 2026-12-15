@@ -127,4 +127,5 @@ export interface HudSnapshot {
   debugMode: boolean;
   nearbyInteractable: InteractableObject | null;
   toastMessage: string | null;
+  cameraDebug?: import('../rendering/CameraConfig').CameraDebugSnapshot | null;
 }
