@@ -10,8 +10,9 @@ import { InputManager } from '../core/InputManager';
 import { LoadingManager } from '../core/LoadingManager';
 import { GamePhaseState, HudSnapshot } from '../data/types';
 import { PlayerEntity } from '../entities/PlayerEntity';
-import { CameraManager } from '../rendering/CameraManager';
+import { CameraController } from '../rendering/CameraController';
 import { LightingRig } from '../rendering/LightingRig';
+import { CollisionDebugVisualizer } from '../systems/CollisionDebugVisualizer';
 import { CollisionSystem } from '../systems/CollisionSystem';
 import { InteractionSystem } from '../systems/InteractionSystem';
 import { RegionSystem } from '../systems/RegionSystem';
@@ -19,13 +20,15 @@ import { WorldManager } from '../world/WorldManager';
 
 export class WorldScene {
   readonly scene = new THREE.Scene();
-  readonly cameraManager = new CameraManager();
+  readonly cameraController = new CameraController();
   private readonly lighting: LightingRig;
   private readonly world: WorldManager;
   private readonly player: PlayerEntity;
   private readonly collision: CollisionSystem;
+  private readonly collisionDebug: CollisionDebugVisualizer;
   private readonly regionSystem: RegionSystem;
   private readonly interactionSystem: InteractionSystem;
+  private readonly unsubscribeDebug: () => void;
 
   constructor(
     isSoftwareGl: boolean,
@@ -43,7 +46,11 @@ export class WorldScene {
     this.scene.environmentIntensity = 0.38;
     this.world = new WorldManager(this.scene, assets);
     this.player = new PlayerEntity(this.scene, assets);
-    this.collision = new CollisionSystem(this.world.getColliders());
+    this.collision = new CollisionSystem(this.world.getCollisionRegistry());
+    this.collisionDebug = new CollisionDebugVisualizer(
+      this.scene,
+      this.world.getCollisionRegistry()
+    );
     this.regionSystem = new RegionSystem(bus);
     this.interactionSystem = new InteractionSystem(
       this.world.getInteractables(),
@@ -51,23 +58,64 @@ export class WorldScene {
       audio
     );
 
-    this.cameraManager.setTarget(this.player.group);
-    this.cameraManager.setMode('title_pan');
-    this.cameraManager.snapTo();
+    this.unsubscribeDebug = bus.on('debug:toggled', ({ enabled }) => {
+      this.collisionDebug.setEnabled(enabled);
+      if (enabled) {
+        this.collisionDebug.update(
+          this.player.getX(),
+          this.player.getZ(),
+          this.player.getCollider(),
+          this.collision.getDebugSnapshot()
+        );
+      }
+    });
+
+    this.cameraController.snapTo(this.player.getX(), this.player.getZ());
   }
 
   onEnterPlaying(): void {
-    this.cameraManager.setMode('follow');
-    this.cameraManager.snapTo();
+    this.cameraController.snapTo(this.player.getX(), this.player.getZ());
+  }
+
+  getNavigationDiagnostics() {
+    return {
+      playerX: this.player.getX(),
+      playerZ: this.player.getZ(),
+      movementState: this.player.getMovementState(),
+      facingLabel: this.player.getFacingLabel(),
+      facingAngle: this.player.getFacingAngle(),
+      collider: {
+        radius: this.player.getCollider().radius,
+        offsetX: this.player.getCollider().offsetX,
+        offsetZ: this.player.getCollider().offsetZ,
+        enabled: this.player.getCollider().enabled,
+      },
+      debugVisualizerEnabled: this.collisionDebug.isEnabled(),
+      collisionStats: this.world.getCollisionRegistry().getStats(),
+      debugSnapshot: this.collision.getDebugSnapshot(),
+      regionId: this.regionSystem.getCurrentRegion().id,
+    };
   }
 
   teleportForDebug(x: number, z: number): void {
-    const resolved = this.collision.resolveMovement(x, z, 0.52);
+    const resolved = this.collision.resolveMovement(
+      x,
+      z,
+      this.player.getCollider().radius
+    );
     this.player.setPosition(resolved.x, resolved.z);
-    this.cameraManager.snapTo();
+    this.cameraController.snapTo(resolved.x, resolved.z);
     this.lighting.followTarget(resolved.x, resolved.z);
     this.regionSystem.update(resolved.x, resolved.z);
     this.interactionSystem.update(resolved.x, resolved.z);
+    if (this.collisionDebug.isEnabled()) {
+      this.collisionDebug.update(
+        resolved.x,
+        resolved.z,
+        this.player.getCollider(),
+        this.collision.getDebugSnapshot()
+      );
+    }
   }
 
   update(
@@ -80,8 +128,7 @@ export class WorldScene {
     this.world.update(elapsed, dt);
 
     if (gameState === 'title') {
-      this.cameraManager.setMode('title_pan');
-      this.cameraManager.update(dt, elapsed);
+      this.cameraController.updateTitlePan(elapsed);
       this.lighting.followTarget(0, 0);
       return;
     }
@@ -91,11 +138,19 @@ export class WorldScene {
       const px = this.player.getX();
       const pz = this.player.getZ();
 
-      this.cameraManager.setMode('follow');
-      this.cameraManager.update(dt, elapsed);
+      this.cameraController.follow(px, pz, dt);
       this.lighting.followTarget(px, pz);
       this.regionSystem.update(px, pz);
       this.interactionSystem.update(px, pz);
+
+      if (this.collisionDebug.isEnabled()) {
+        this.collisionDebug.update(
+          px,
+          pz,
+          this.player.getCollider(),
+          this.collision.getDebugSnapshot()
+        );
+      }
 
       const distToForge = Math.hypot(px, pz);
       audio.updateSpatialForgeVolume(distToForge, dt);
@@ -113,7 +168,6 @@ export class WorldScene {
     toastMessage: string | null
   ): HudSnapshot {
     const region = this.regionSystem.getCurrentRegion();
-    const debugMode = stateMgr.isDebugMode();
     return {
       day: stateMgr.getDay(),
       dayPhase: stateMgr.getDayPhase(),
@@ -126,14 +180,15 @@ export class WorldScene {
       facingLabel: this.player.getFacingLabel(),
       fps,
       isMuted: audio.getMuted(),
-      debugMode,
+      debugMode: stateMgr.isDebugMode(),
       nearbyInteractable: this.interactionSystem.getActiveTarget(),
       toastMessage,
-      cameraDebug: debugMode ? this.cameraManager.getDebugSnapshot() : null,
     };
   }
 
   dispose(): void {
+    this.unsubscribeDebug();
+    this.collisionDebug.dispose();
     this.world.dispose();
     this.player.dispose();
   }

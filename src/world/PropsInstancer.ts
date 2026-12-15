@@ -373,10 +373,15 @@ export class PropsInstancer {
 
       colliders.push({
         id: `tree_${i}`,
-        minX: tx - 0.62,
-        maxX: tx + 0.62,
-        minZ: tz - 0.62,
-        maxZ: tz + 0.62,
+        objectId: `tree_${i}`,
+        shape: 'circle',
+        x: tx,
+        z: tz,
+        radius: 0.58 * Math.min(1.15, s),
+        minX: tx - 0.65,
+        maxX: tx + 0.65,
+        minZ: tz - 0.65,
+        maxZ: tz + 0.65,
         tag: 'tree',
       });
     });
@@ -401,17 +406,26 @@ export class PropsInstancer {
     const logs = new THREE.InstancedMesh(logGeo, barkMat, fallenLogs.length);
     logs.castShadow = true;
     fallenLogs.forEach(([lx, lz, ry], i) => {
+      const logScaleX = 0.95 + rand() * 0.25;
       dummy.position.set(lx, 0, lz);
       dummy.rotation.set(0, ry, 0);
-      dummy.scale.set(0.95 + rand() * 0.25, 1, 1);
+      dummy.scale.set(logScaleX, 1, 1);
       dummy.updateMatrix();
       logs.setMatrixAt(i, dummy.matrix);
+      const hw = 1.35 * logScaleX;
       colliders.push({
         id: `fallen_log_${i}`,
-        minX: lx - 1.1,
-        maxX: lx + 1.1,
-        minZ: lz - 0.55,
-        maxZ: lz + 0.55,
+        objectId: `fallen_log_${i}`,
+        shape: 'obb',
+        x: lx,
+        z: lz,
+        halfWidth: hw,
+        halfDepth: 0.34,
+        rotationY: ry,
+        minX: lx - hw,
+        maxX: lx + hw,
+        minZ: lz - hw,
+        maxZ: lz + hw,
         tag: 'tree',
       });
     });
@@ -475,10 +489,16 @@ export class PropsInstancer {
 
       colliders.push({
         id: `crystal_${i}`,
-        minX: cx - 0.52,
-        maxX: cx + 0.52,
-        minZ: cz - 0.52,
-        maxZ: cz + 0.52,
+        objectId: `crystal_${i}`,
+        shape: 'circle',
+        regionId: 'forgotten_mine',
+        x: cx,
+        z: cz,
+        radius: 0.54,
+        minX: cx - 0.54,
+        maxX: cx + 0.54,
+        minZ: cz - 0.54,
+        maxZ: cz + 0.54,
         tag: 'rock',
       });
     });
@@ -504,7 +524,11 @@ export class PropsInstancer {
       [-0.8, -31.2], [9.0, -30.6], [23.6, -23.4], [-13.6, -22.2],
     ];
 
-    const buildLanternBatch = (coords: Array<[number, number]>, mat: THREE.Material) => {
+    const buildLanternBatch = (
+      coords: Array<[number, number]>,
+      mat: THREE.Material,
+      prefix: string
+    ) => {
       const posts = new THREE.InstancedMesh(postGeo, ironMat, coords.length);
       const globes = new THREE.InstancedMesh(glassGeo, mat, coords.length);
       coords.forEach(([lx, lz], i) => {
@@ -518,6 +542,22 @@ export class PropsInstancer {
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         globes.setMatrixAt(i, dummy.matrix);
+
+        if (isClearOfRoads(lx, lz, 0.25)) {
+          colliders.push({
+            id: `lantern_${prefix}_${i}`,
+            objectId: `lantern_${prefix}_${i}`,
+            shape: 'circle',
+            x: lx,
+            z: lz,
+            radius: 0.24,
+            minX: lx - 0.24,
+            maxX: lx + 0.24,
+            minZ: lz - 0.24,
+            maxZ: lz + 0.24,
+            tag: 'prop',
+          });
+        }
       });
       posts.instanceMatrix.needsUpdate = true;
       globes.instanceMatrix.needsUpdate = true;
@@ -526,9 +566,9 @@ export class PropsInstancer {
       group.add(posts, globes);
     };
 
-    buildLanternBatch(warmLanterns, assets.getMaterial('lantern_warm')!);
-    buildLanternBatch(cyanLanterns, assets.getMaterial('lantern_cyan')!);
-    buildLanternBatch(purpleLanterns, assets.getMaterial('lantern_purple')!);
+    buildLanternBatch(warmLanterns, assets.getMaterial('lantern_warm')!, 'warm');
+    buildLanternBatch(cyanLanterns, assets.getMaterial('lantern_cyan')!, 'cyan');
+    buildLanternBatch(purpleLanterns, assets.getMaterial('lantern_purple')!, 'purple');
 
     // --------------------------------------------------------------------
     // 6. BROKEN FENCES (Pilgrim Road & Cemetery Borders)
@@ -564,8 +604,15 @@ export class PropsInstancer {
 
       colliders.push({
         id: `fence_line_${i}`,
+        objectId: `fence_line_${i}`,
+        shape: 'obb',
+        x: fx + 0.85,
+        z: fz,
+        halfWidth: 1.25,
+        halfDepth: 0.24,
+        rotationY: ry,
         minX: fx - 0.5,
-        maxX: fx + 2.0,
+        maxX: fx + 2.1,
         minZ: fz - 0.45,
         maxZ: fz + 0.45,
         tag: 'fence',
@@ -602,6 +649,23 @@ export class PropsInstancer {
       dummy.scale.set(sc * 1.2, sc * 0.85, sc);
       dummy.updateMatrix();
       rocks.setMatrixAt(i, dummy.matrix);
+
+      if (isClearOfRoads(rx, rz, 0.8)) {
+        const rockR = sc * 0.72;
+        colliders.push({
+          id: `rim_rock_${i}`,
+          objectId: `rim_rock_${i}`,
+          shape: 'circle',
+          x: rx,
+          z: rz,
+          radius: rockR,
+          minX: rx - rockR,
+          maxX: rx + rockR,
+          minZ: rz - rockR,
+          maxZ: rz + rockR,
+          tag: 'rock',
+        });
+      }
     });
     rocks.instanceMatrix.needsUpdate = true;
     rocks.computeBoundingSphere();

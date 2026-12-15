@@ -127,6 +127,14 @@ export function buildOldCemeteryBuildings(ctx: BuildingBuildContext): void {
     group.add(m);
     colliders.push({
       id,
+      objectId: id,
+      shape: 'obb',
+      regionId: 'old_cemetery',
+      x: mx,
+      z: mz,
+      halfWidth: 2.3 * scale,
+      halfDepth: 1.95 * scale,
+      rotationY: ry,
       minX: mx - 2.3 * scale,
       maxX: mx + 2.3 * scale,
       minZ: mz - 2.0 * scale,
@@ -203,6 +211,14 @@ export function buildOldCemeteryBuildings(ctx: BuildingBuildContext): void {
     group.add(c);
     colliders.push({
       id,
+      objectId: id,
+      shape: 'obb',
+      regionId: 'old_cemetery',
+      x: cx,
+      z: cz,
+      halfWidth: 2.15,
+      halfDepth: 1.9,
+      rotationY: ry,
       minX: cx - 2.2,
       maxX: cx + 2.2,
       minZ: cz - 1.9,
@@ -275,6 +291,14 @@ export function buildOldCemeteryBuildings(ctx: BuildingBuildContext): void {
   group.add(burialChapel);
   colliders.push({
     id: 'cemetery_burial_chapel',
+    objectId: 'cemetery_burial_chapel',
+    shape: 'obb',
+    regionId: 'old_cemetery',
+    x: -28.0,
+    z: -19.5,
+    halfWidth: 2.2,
+    halfDepth: 2.6,
+    rotationY: 0.22,
     minX: -30.3,
     maxX: -25.7,
     minZ: -22.2,
@@ -341,6 +365,14 @@ export function buildOldCemeteryBuildings(ctx: BuildingBuildContext): void {
   group.add(mortuary);
   colliders.push({
     id: 'cemetery_mortuary',
+    objectId: 'cemetery_mortuary',
+    shape: 'obb',
+    regionId: 'old_cemetery',
+    x: -55.2,
+    z: -20.5,
+    halfWidth: 2.3,
+    halfDepth: 1.9,
+    rotationY: 0.16,
     minX: -57.6,
     maxX: -52.8,
     minZ: -22.5,
@@ -397,6 +429,9 @@ export function buildOldCemeteryBuildings(ctx: BuildingBuildContext): void {
   group.add(obeliskGroup);
   colliders.push({
     id: 'cemetery_ossuary',
+    objectId: 'cemetery_guardian_monument',
+    shape: 'aabb',
+    regionId: 'old_cemetery',
     minX: -35.6,
     maxX: -32.8,
     minZ: 7.4,
@@ -447,6 +482,14 @@ export function buildOldCemeteryBuildings(ctx: BuildingBuildContext): void {
   group.add(shrine);
   colliders.push({
     id: 'cemetery_memorial_shrine',
+    objectId: 'cemetery_memorial_shrine',
+    shape: 'obb',
+    regionId: 'old_cemetery',
+    x: -25.2,
+    z: 3.9,
+    halfWidth: 1.15,
+    halfDepth: 1.15,
+    rotationY: -0.18,
     minX: -26.4,
     maxX: -24.0,
     minZ: 2.7,
@@ -503,6 +546,14 @@ export function buildOldCemeteryBuildings(ctx: BuildingBuildContext): void {
   group.add(watchShelter);
   colliders.push({
     id: 'cemetery_watch_shelter',
+    objectId: 'cemetery_watch_shelter',
+    shape: 'obb',
+    regionId: 'old_cemetery',
+    x: -20.8,
+    z: 3.6,
+    halfWidth: 1.45,
+    halfDepth: 1.25,
+    rotationY: -0.3,
     minX: -22.3,
     maxX: -19.3,
     minZ: 2.3,

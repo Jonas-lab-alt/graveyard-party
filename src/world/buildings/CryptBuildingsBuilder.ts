@@ -163,6 +163,17 @@ export function buildSealedCryptBuildings(ctx: BuildingBuildContext): void {
     gHead.castShadow = true;
     guardian.add(new THREE.Mesh(plinthGeo, stoneSingleMat), gBody, gHead);
     crypt.add(guardian);
+    colliders.push({
+      id: `crypt_guardian_${gx}`,
+      objectId: `crypt_guardian_${gx}`,
+      shape: 'aabb',
+      regionId: 'sealed_crypt',
+      minX: -40 + gx - 0.6,
+      maxX: -40 + gx + 0.6,
+      minZ: -41 + 4.4 - 0.6,
+      maxZ: -41 + 4.4 + 0.6,
+      tag: 'building',
+    });
 
     const brazier = new THREE.Group();
     brazier.position.set(gx * 0.9, 0, 6.7);
@@ -174,6 +185,20 @@ export function buildSealedCryptBuildings(ctx: BuildingBuildContext): void {
     flame.position.y = 1.08;
     brazier.add(basePillar, bowl, flame);
     crypt.add(brazier);
+    colliders.push({
+      id: `crypt_brazier_${gx}`,
+      objectId: `crypt_brazier_${gx}`,
+      shape: 'circle',
+      regionId: 'sealed_crypt',
+      x: -40 + gx * 0.9,
+      z: -41 + 6.7,
+      radius: 0.42,
+      minX: -40 + gx * 0.9 - 0.42,
+      maxX: -40 + gx * 0.9 + 0.42,
+      minZ: -41 + 6.7 - 0.42,
+      maxZ: -41 + 6.7 + 0.42,
+      tag: 'prop',
+    });
   }
 
   // Carved Rune Pillars flanking the crypt plaza
@@ -189,6 +214,12 @@ export function buildSealedCryptBuildings(ctx: BuildingBuildContext): void {
     crypt.add(runeSlab);
     colliders.push({
       id: `crypt_rune_pillar_${rx}_${rz}`,
+      objectId: 'sealed_crypt_rune_pillars',
+      shape: 'circle',
+      regionId: 'sealed_crypt',
+      x: -40 + rx,
+      z: -41 + rz,
+      radius: 0.52,
       minX: -40 + rx - 0.52,
       maxX: -40 + rx + 0.52,
       minZ: -41 + rz - 0.52,
@@ -220,11 +251,14 @@ export function buildSealedCryptBuildings(ctx: BuildingBuildContext): void {
     crypt.add(cWall);
     colliders.push({
       id: `crypt_courtyard_${ox}`,
-      minX: -40 + ox - 1.3,
-      maxX: -40 + ox + 1.3,
-      minZ: -41 + 4.8,
-      maxZ: -41 + 7.6,
-      tag: 'building',
+      objectId: `crypt_courtyard_${ox}`,
+      shape: 'aabb',
+      regionId: 'sealed_crypt',
+      minX: -40 + ox - 1.52,
+      maxX: -40 + ox + 1.52,
+      minZ: -41 + 6.75,
+      maxZ: -41 + 7.45,
+      tag: 'fence',
     });
   }
 
@@ -272,6 +306,9 @@ export function buildSealedCryptBuildings(ctx: BuildingBuildContext): void {
   group.add(crypt);
   colliders.push({
     id: 'sealed_crypt_block',
+    objectId: 'sealed_crypt_main',
+    shape: 'aabb',
+    regionId: 'sealed_crypt',
     minX: -46.5,
     maxX: -33.5,
     minZ: -45,
@@ -330,6 +367,14 @@ export function buildSealedCryptBuildings(ctx: BuildingBuildContext): void {
     group.add(v);
     colliders.push({
       id,
+      objectId: id,
+      shape: 'obb',
+      regionId: 'sealed_crypt',
+      x: vx,
+      z: vz,
+      halfWidth: 1.9,
+      halfDepth: 1.6,
+      rotationY: ry,
       minX: vx - 1.9,
       maxX: vx + 1.9,
       minZ: vz - 1.6,

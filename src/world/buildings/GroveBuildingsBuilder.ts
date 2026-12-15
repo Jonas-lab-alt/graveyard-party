@@ -66,11 +66,17 @@ export function buildMourningGroveBuildings(ctx: BuildingBuildContext): void {
   group.add(hollowTree);
   colliders.push({
     id: 'grove_hollow_tree',
+    objectId: 'grove_hollow_tree',
+    shape: 'circle',
+    regionId: 'mourning_grove',
+    x: 40.5,
+    z: -11.5,
+    radius: 1.6,
     minX: 38.9,
     maxX: 42.1,
     minZ: -13.1,
     maxZ: -9.9,
-    tag: 'building',
+    tag: 'tree',
   });
   BuildingAssetRegistry.registerFootprint({
     id: 'grove_hollow_tree',
@@ -120,6 +126,12 @@ export function buildMourningGroveBuildings(ctx: BuildingBuildContext): void {
   group.add(rootAltar);
   colliders.push({
     id: 'grove_monolith',
+    objectId: 'grove_corrupted_root_altar',
+    shape: 'circle',
+    regionId: 'mourning_grove',
+    x: 45,
+    z: 3,
+    radius: 1.7,
     minX: 43.3,
     maxX: 46.7,
     minZ: 1.3,
@@ -184,6 +196,12 @@ export function buildMourningGroveBuildings(ctx: BuildingBuildContext): void {
   group.add(forestShrine);
   colliders.push({
     id: 'grove_forest_shrine',
+    objectId: 'grove_forest_shrine',
+    shape: 'circle',
+    regionId: 'mourning_grove',
+    x: 47.5,
+    z: 7.2,
+    radius: 1.75,
     minX: 45.8,
     maxX: 49.2,
     minZ: 5.5,
@@ -261,11 +279,19 @@ export function buildMourningGroveBuildings(ctx: BuildingBuildContext): void {
   group.add(tower);
   colliders.push({
     id: 'grove_watchtower',
-    minX: 23.1,
-    maxX: 26.5,
-    minZ: -13.5,
-    maxZ: -10.1,
-    tag: 'building',
+    objectId: 'grove_ruined_watchtower',
+    shape: 'obb',
+    regionId: 'mourning_grove',
+    x: 24.8,
+    z: -11.8,
+    halfWidth: 1.32,
+    halfDepth: 1.32,
+    rotationY: -0.2,
+    minX: 23.4,
+    maxX: 26.2,
+    minZ: -13.2,
+    maxZ: -10.4,
+    tag: 'ruin',
   });
   BuildingAssetRegistry.registerFootprint({
     id: 'grove_ruined_watchtower',
@@ -321,6 +347,14 @@ export function buildMourningGroveBuildings(ctx: BuildingBuildContext): void {
   group.add(woodShelter);
   colliders.push({
     id: 'grove_woodland_shelter',
+    objectId: 'grove_woodland_shelter',
+    shape: 'obb',
+    regionId: 'mourning_grove',
+    x: 35.0,
+    z: 10.2,
+    halfWidth: 1.7,
+    halfDepth: 1.5,
+    rotationY: 0.35,
     minX: 33.2,
     maxX: 36.8,
     minZ: 8.6,
@@ -365,8 +399,38 @@ export function buildMourningGroveBuildings(ctx: BuildingBuildContext): void {
   archGroup.add(aL, aR, aTop, aRoot);
   group.add(archGroup);
   colliders.push(
-    { id: 'grove_arch_l', minX: 32.0, maxX: 33.0, minZ: 17.6, maxZ: 18.6, tag: 'building' },
-    { id: 'grove_arch_r', minX: 37.0, maxX: 38.0, minZ: 17.4, maxZ: 18.4, tag: 'building' }
+    {
+      id: 'grove_arch_l',
+      objectId: 'grove_sanctuary_arch',
+      shape: 'obb',
+      regionId: 'mourning_grove',
+      x: 32.51,
+      z: 18.2,
+      halfWidth: 0.5,
+      halfDepth: 0.5,
+      rotationY: 0.08,
+      minX: 32.0,
+      maxX: 33.0,
+      minZ: 17.6,
+      maxZ: 18.6,
+      tag: 'ruin',
+    },
+    {
+      id: 'grove_arch_r',
+      objectId: 'grove_sanctuary_arch',
+      shape: 'obb',
+      regionId: 'mourning_grove',
+      x: 37.49,
+      z: 17.8,
+      halfWidth: 0.5,
+      halfDepth: 0.5,
+      rotationY: 0.08,
+      minX: 37.0,
+      maxX: 38.0,
+      minZ: 17.4,
+      maxZ: 18.4,
+      tag: 'ruin',
+    }
   );
   BuildingAssetRegistry.registerFootprint({
     id: 'grove_sanctuary_arch',
@@ -390,11 +454,17 @@ export function buildMourningGroveBuildings(ctx: BuildingBuildContext): void {
     group.add(rp);
     colliders.push({
       id: `grove_ruin_pillar_${rx}`,
+      objectId: `grove_ruin_pillar_${rx}`,
+      shape: 'circle',
+      regionId: 'mourning_grove',
+      x: rx,
+      z: rz,
+      radius: 0.5,
       minX: rx - 0.5,
       maxX: rx + 0.5,
       minZ: rz - 0.5,
       maxZ: rz + 0.5,
-      tag: 'building',
+      tag: 'ruin',
     });
   }
 }

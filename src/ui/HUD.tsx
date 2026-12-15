@@ -112,46 +112,12 @@ export const HUD: React.FC<HUDProps> = ({
           </div>
 
           {hud.debugMode && (
-            <div className="mt-1.5 pt-1.5 border-t border-slate-700/70 space-y-1 text-[11px] font-mono-hud text-slate-300">
-              <div className="flex items-center gap-3">
-                <span>POS {hud.playerX}, {hud.playerZ}</span>
-                <span className="text-slate-500">·</span>
-                <span>DIR {hud.facingLabel}</span>
-                <span className="text-slate-500">·</span>
-                <span>{hud.fps} FPS</span>
-              </div>
-              {hud.cameraDebug && (
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-cyan-200/90">
-                  <span>
-                    CAM {hud.cameraDebug.snappedX.toFixed(2)}, {hud.cameraDebug.snappedZ.toFixed(2)}
-                  </span>
-                  <span className="text-slate-500">·</span>
-                  <span>ZOOM {hud.cameraDebug.zoom.toFixed(2)}x</span>
-                  <span className="text-slate-500">·</span>
-                  <span>
-                    OFF {hud.cameraDebug.offsetX.toFixed(2)}, {hud.cameraDebug.offsetZ.toFixed(2)}
-                  </span>
-                  {(hud.cameraDebug.clampedLeft ||
-                    hud.cameraDebug.clampedRight ||
-                    hud.cameraDebug.clampedTop ||
-                    hud.cameraDebug.clampedBottom) && (
-                    <>
-                      <span className="text-slate-500">·</span>
-                      <span className="text-rose-300 font-semibold">
-                        CLAMP{' '}
-                        {[
-                          hud.cameraDebug.clampedLeft ? 'L' : '',
-                          hud.cameraDebug.clampedRight ? 'R' : '',
-                          hud.cameraDebug.clampedTop ? 'T' : '',
-                          hud.cameraDebug.clampedBottom ? 'B' : '',
-                        ]
-                          .filter(Boolean)
-                          .join('')}
-                      </span>
-                    </>
-                  )}
-                </div>
-              )}
+            <div className="mt-1.5 pt-1.5 border-t border-slate-700/70 flex items-center gap-3 text-[11px] font-mono-hud text-slate-300">
+              <span>POS {hud.playerX}, {hud.playerZ}</span>
+              <span className="text-slate-500">·</span>
+              <span>DIR {hud.facingLabel}</span>
+              <span className="text-slate-500">·</span>
+              <span>{hud.fps} FPS</span>
             </div>
           )}
         </div>

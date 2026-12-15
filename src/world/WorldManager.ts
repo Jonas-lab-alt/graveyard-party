@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { BuildingAssetRegistry } from '../assets/buildings/BuildingAssetRegistry';
 import { AssetManager } from '../core/AssetManager';
+import { CollisionLayer } from '../data/playerMovementConfig';
 import { WORLD_REGIONS } from '../data/regions';
-import { ColliderBox, InteractableObject } from '../data/types';
+import { ColliderBox, InteractableObject, RegionId } from '../data/types';
+import { OUTER_WORLD_POLYGON } from '../data/worldLayout';
+import { CollisionRegistry } from '../systems/CollisionRegistry';
+import { pointInPolygon } from '../utils/geometryMath';
 import { AtmosphereEffects } from './AtmosphereEffects';
 import { LandmarksBuilder } from './LandmarksBuilder';
 import { PropsInstancer } from './PropsInstancer';
@@ -11,6 +15,7 @@ import { TerrainBuilder } from './TerrainBuilder';
 
 export class WorldManager {
   private readonly colliders: ColliderBox[] = [];
+  private readonly collisionRegistry = new CollisionRegistry(4.0);
   private readonly interactables: InteractableObject[] = [];
   private readonly disposables: THREE.BufferGeometry[] = [];
   private readonly forge: SoulForgeResult;
@@ -28,6 +33,7 @@ export class WorldManager {
     this.lockedBarriers = landmarks.lockedBarriers;
 
     PropsInstancer.build(scene, assets, this.colliders);
+    this.buildStaticCollisionRegistry();
     this.atmosphere = new AtmosphereEffects(scene, assets);
 
     // Populate InteractableObject definitions from modular region landmark data
@@ -47,8 +53,58 @@ export class WorldManager {
     }
   }
 
+  private resolveRegionId(x: number, z: number): RegionId | undefined {
+    for (const region of WORLD_REGIONS) {
+      if (
+        x >= region.bounds.minX &&
+        x <= region.bounds.maxX &&
+        z >= region.bounds.minZ &&
+        z <= region.bounds.maxZ &&
+        pointInPolygon(x, z, region.polygon)
+      ) {
+        return region.id;
+      }
+    }
+    return undefined;
+  }
+
+  private buildStaticCollisionRegistry(): void {
+    this.collisionRegistry.clear();
+
+    for (const box of this.colliders) {
+      const cx = box.x ?? (box.minX + box.maxX) * 0.5;
+      const cz = box.z ?? (box.minZ + box.maxZ) * 0.5;
+      const regionId = box.regionId ?? this.resolveRegionId(cx, cz);
+      this.collisionRegistry.registerFromColliderBox(box, regionId);
+    }
+
+    // Register outer plateau cliff boundary edges as static blocking segments
+    for (let i = 0; i < OUTER_WORLD_POLYGON.length; i++) {
+      const a = OUTER_WORLD_POLYGON[i];
+      const b = OUTER_WORLD_POLYGON[(i + 1) % OUTER_WORLD_POLYGON.length];
+      this.collisionRegistry.register({
+        id: `world_cliff_boundary_${i}`,
+        objectId: 'outer_plateau_cliff',
+        type: 'segment',
+        ax: a.x,
+        az: a.z,
+        bx: b.x,
+        bz: b.z,
+        thickness: 0.72,
+        layer: CollisionLayer.BOUNDARY,
+        tag: 'boundary',
+      });
+    }
+
+    this.collisionRegistry.finalizeStaticIndex();
+  }
+
   getColliders(): readonly ColliderBox[] {
     return this.colliders;
+  }
+
+  getCollisionRegistry(): CollisionRegistry {
+    return this.collisionRegistry;
   }
 
   getInteractables(): readonly InteractableObject[] {

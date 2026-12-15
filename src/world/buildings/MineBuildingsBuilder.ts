@@ -180,6 +180,22 @@ export function buildForgottenMineBuildings(ctx: BuildingBuildContext): void {
   oreChunk.scale.set(0.75, 0.6, 0.75);
   cartGroup.add(oreChunk);
   mine.add(cartGroup);
+  colliders.push({
+    id: 'mine_ore_cart',
+    objectId: 'mine_ore_cart',
+    shape: 'obb',
+    regionId: 'forgotten_mine',
+    x: -43.1,
+    z: 29.8,
+    halfWidth: 0.72,
+    halfDepth: 0.92,
+    rotationY: -0.45,
+    minX: -44.1,
+    maxX: -42.1,
+    minZ: 28.8,
+    maxZ: 30.8,
+    tag: 'prop',
+  });
 
   // ------------------------------------------------------------------
   // 2. WOODEN HOIST TOWER (-53.4, 38.2 world / -7.4, 0.2 relative)
@@ -217,6 +233,14 @@ export function buildForgottenMineBuildings(ctx: BuildingBuildContext): void {
   mine.add(hoist);
   colliders.push({
     id: 'mine_wooden_hoist',
+    objectId: 'forgotten_mine_hoist',
+    shape: 'obb',
+    regionId: 'forgotten_mine',
+    x: -53.4,
+    z: 38.2,
+    halfWidth: 1.4,
+    halfDepth: 1.1,
+    rotationY: 0.22,
     minX: -54.8,
     maxX: -52.0,
     minZ: 37.0,
@@ -273,6 +297,14 @@ export function buildForgottenMineBuildings(ctx: BuildingBuildContext): void {
   mine.add(oreShed);
   colliders.push({
     id: 'mine_ore_processing_shed',
+    objectId: 'forgotten_mine_ore_shed',
+    shape: 'obb',
+    regionId: 'forgotten_mine',
+    x: -46.8,
+    z: 28.0,
+    halfWidth: 1.9,
+    halfDepth: 1.6,
+    rotationY: 0.08,
     minX: -48.9,
     maxX: -44.7,
     minZ: 26.3,
@@ -343,6 +375,14 @@ export function buildForgottenMineBuildings(ctx: BuildingBuildContext): void {
   mine.add(warehouse);
   colliders.push({
     id: 'mine_warehouse',
+    objectId: 'forgotten_mine_warehouse',
+    shape: 'obb',
+    regionId: 'forgotten_mine',
+    x: -35.5,
+    z: 27.5,
+    halfWidth: 2.4,
+    halfDepth: 2.0,
+    rotationY: -0.18,
     minX: -38.0,
     maxX: -33.0,
     minZ: 25.4,
@@ -396,6 +436,14 @@ export function buildForgottenMineBuildings(ctx: BuildingBuildContext): void {
   mine.add(cartStation);
   colliders.push({
     id: 'mine_cart_station',
+    objectId: 'forgotten_mine_cart_station',
+    shape: 'obb',
+    regionId: 'forgotten_mine',
+    x: -41.2,
+    z: 28.0,
+    halfWidth: 1.4,
+    halfDepth: 1.15,
+    rotationY: -0.35,
     minX: -42.7,
     maxX: -39.7,
     minZ: 26.8,
@@ -496,6 +544,14 @@ export function buildForgottenMineBuildings(ctx: BuildingBuildContext): void {
   mine.add(equipStorage);
   colliders.push({
     id: 'mine_equipment_storage',
+    objectId: 'forgotten_mine_equipment_storage',
+    shape: 'obb',
+    regionId: 'forgotten_mine',
+    x: -49.2,
+    z: 31.8,
+    halfWidth: 1.25,
+    halfDepth: 0.9,
+    rotationY: 0.32,
     minX: -50.5,
     maxX: -47.9,
     minZ: 30.8,
@@ -549,6 +605,9 @@ export function buildForgottenMineBuildings(ctx: BuildingBuildContext): void {
   group.add(mine);
   colliders.push({
     id: 'forgotten_mine_block',
+    objectId: 'forgotten_mine_entrance',
+    shape: 'aabb',
+    regionId: 'forgotten_mine',
     minX: -54,
     maxX: -40,
     minZ: 36.2,

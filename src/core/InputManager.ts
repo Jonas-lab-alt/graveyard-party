@@ -67,7 +67,7 @@ export class InputManager {
     return false;
   }
 
-  getMovementAxes(): MovementAxes {
+  getRawMovementAxes(out: MovementAxes = { x: 0, z: 0 }): MovementAxes {
     let x = 0;
     let z = 0;
 
@@ -76,13 +76,19 @@ export class InputManager {
     if (this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp')) z -= 1;
     if (this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown')) z += 1;
 
-    if (x !== 0 && z !== 0) {
-      const invLen = 1 / Math.SQRT2;
-      x *= invLen;
-      z *= invLen;
-    }
+    out.x = x;
+    out.z = z;
+    return out;
+  }
 
-    return { x, z };
+  getMovementAxes(): MovementAxes {
+    const axes = this.getRawMovementAxes();
+    if (axes.x !== 0 && axes.z !== 0) {
+      const invLen = 1 / Math.SQRT2;
+      axes.x *= invLen;
+      axes.z *= invLen;
+    }
+    return axes;
   }
 
   endFrame(): void {

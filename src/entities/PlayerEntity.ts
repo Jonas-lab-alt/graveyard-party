@@ -2,21 +2,15 @@ import * as THREE from 'three';
 import { AssetManager } from '../core/AssetManager';
 import { AudioManager } from '../core/AudioManager';
 import { InputManager } from '../core/InputManager';
+import { PlayerMovementConfig } from '../data/playerMovementConfig';
 import { CollisionSystem } from '../systems/CollisionSystem';
 import { applyRenderOrder, RENDER_ORDER } from '../rendering/RenderOrder';
-
-export interface PlayerStatsConfig {
-  moveSpeed: number;
-  colliderRadius: number;
-}
-
-const DEFAULT_CONFIG: PlayerStatsConfig = {
-  moveSpeed: 8.4,
-  colliderRadius: 0.52,
-};
+import { PlayerCollider } from './PlayerCollider';
+import { PlayerMovementController, PlayerMovementState } from './PlayerMovementController';
 
 export class PlayerEntity {
   readonly group = new THREE.Group();
+  readonly movementController: PlayerMovementController;
   private readonly bodyPivot = new THREE.Group();
   private readonly leftLeg: THREE.Mesh;
   private readonly rightLeg: THREE.Mesh;
@@ -27,17 +21,15 @@ export class PlayerEntity {
 
   private x = 0;
   private z = 4.6; // Spawn at Soul Forge Hearth central courtyard
-  private facingAngle = 0;
   private walkCycle = 0;
   private isMoving = false;
-  private readonly config: PlayerStatsConfig;
 
   constructor(
     scene: THREE.Scene,
     assets: AssetManager,
-    config: PlayerStatsConfig = DEFAULT_CONFIG
+    configOverrides: Partial<PlayerMovementConfig> = {}
   ) {
-    this.config = config;
+    this.movementController = new PlayerMovementController(configOverrides);
     this.group.name = 'PlayerBlacksmith';
     this.group.position.set(this.x, 0, this.z);
 
@@ -182,6 +174,18 @@ export class PlayerEntity {
     return this.z;
   }
 
+  getCollider(): PlayerCollider {
+    return this.movementController.collider;
+  }
+
+  getMovementState(): PlayerMovementState {
+    return this.movementController.getState();
+  }
+
+  getFacingAngle(): number {
+    return this.movementController.getFacingAngle();
+  }
+
   setPosition(x: number, z: number): void {
     this.x = x;
     this.z = z;
@@ -192,11 +196,15 @@ export class PlayerEntity {
   }
 
   getFacingLabel(): string {
-    const deg = ((THREE.MathUtils.radToDeg(this.facingAngle) % 360) + 360) % 360;
-    if (deg >= 315 || deg < 45) return 'S';
-    if (deg >= 45 && deg < 135) return 'E';
-    if (deg >= 135 && deg < 225) return 'N';
-    return 'W';
+    const deg = ((THREE.MathUtils.radToDeg(this.movementController.getFacingAngle()) % 360) + 360) % 360;
+    if (deg >= 337.5 || deg < 22.5) return 'S';
+    if (deg >= 22.5 && deg < 67.5) return 'SE';
+    if (deg >= 67.5 && deg < 112.5) return 'E';
+    if (deg >= 112.5 && deg < 157.5) return 'NE';
+    if (deg >= 157.5 && deg < 202.5) return 'N';
+    if (deg >= 202.5 && deg < 247.5) return 'NW';
+    if (deg >= 247.5 && deg < 292.5) return 'W';
+    return 'SW';
   }
 
   update(
@@ -206,34 +214,26 @@ export class PlayerEntity {
     collision: CollisionSystem,
     audio: AudioManager
   ): void {
-    const axes = input.getMovementAxes();
-    this.isMoving = axes.x !== 0 || axes.z !== 0;
+    const prevX = this.x;
+    const prevZ = this.z;
+    const step = this.movementController.step(this.x, this.z, dt, input, collision);
+    this.x = step.x;
+    this.z = step.z;
+    this.isMoving = step.isMoving;
 
     if (this.isMoving) {
-      const nextX = this.x + axes.x * this.config.moveSpeed * dt;
-      const nextZ = this.z + axes.z * this.config.moveSpeed * dt;
-      const resolved = collision.resolveMovement(nextX, nextZ, this.config.colliderRadius);
-      this.x = resolved.x;
-      this.z = resolved.z;
-
-      const targetAngle = Math.atan2(axes.x, axes.z);
-      // Shortest angular interpolation
-      let diff = targetAngle - this.facingAngle;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      this.facingAngle += diff * Math.min(1, dt * 16);
-
       this.walkCycle += dt * 13;
       const swing = Math.sin(this.walkCycle) * 0.58;
       this.leftLeg.rotation.x = swing;
       this.rightLeg.rotation.x = -swing;
       this.leftArm.rotation.x = -swing * 0.7;
       this.rightArm.rotation.x = swing * 0.65;
-      this.bodyPivot.position.y =
-        this.getGroundElevation() + Math.abs(Math.sin(this.walkCycle)) * 0.08;
 
-      const onStone = Math.hypot(this.x, this.z) < 12 || Math.abs(this.x) < 3.5;
-      audio.playFootstep(onStone);
+      const movedDist = Math.hypot(this.x - prevX, this.z - prevZ);
+      if (movedDist > 0.001) {
+        const onStone = Math.hypot(this.x, this.z) < 12 || Math.abs(this.x) < 3.5;
+        audio.playFootstep(onStone);
+      }
     } else {
       // Gentle idle breathing pose
       this.leftLeg.rotation.x = THREE.MathUtils.damp(this.leftLeg.rotation.x, 0, 12, dt);
@@ -256,7 +256,7 @@ export class PlayerEntity {
 
     this.shadowMesh.position.y = groundY + 0.032;
     this.group.position.set(this.x, 0, this.z);
-    this.bodyPivot.rotation.y = this.facingAngle;
+    this.bodyPivot.rotation.y = step.facingAngle;
   }
 
   private getGroundElevation(): number {

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Engine } from '../core/Engine';
 import { HudSnapshot } from '../data/types';
-import { CameraDebugOverlay } from './CameraDebugOverlay';
 import { HUD } from './HUD';
 import { PauseModal } from './PauseModal';
 import { TitleScreen } from './TitleScreen';
@@ -22,7 +21,6 @@ const INITIAL_HUD: HudSnapshot = {
   debugMode: false,
   nearbyInteractable: null,
   toastMessage: null,
-  cameraDebug: null,
 };
 
 export const GameShell: React.FC = () => {
@@ -31,10 +29,6 @@ export const GameShell: React.FC = () => {
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [integerScale, setIntegerScale] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
-  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({
-    width: 640,
-    height: 360,
-  });
 
   useEffect(() => {
     const container = mountRef.current;
@@ -44,11 +38,6 @@ export const GameShell: React.FC = () => {
       setHud(snapshot);
     });
     engineRef.current = engine;
-    setCanvasSize(engine.getCanvasDisplaySize());
-
-    const syncCanvasSize = () => {
-      setCanvasSize(engine.getCanvasDisplaySize());
-    };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Tab') {
@@ -57,11 +46,9 @@ export const GameShell: React.FC = () => {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('resize', syncCanvasSize);
 
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('resize', syncCanvasSize);
       engine.dispose();
       engineRef.current = null;
     };
@@ -74,14 +61,6 @@ export const GameShell: React.FC = () => {
         ref={mountRef}
         className="w-full h-full flex items-center justify-center"
       />
-
-      {hud.debugMode && hud.cameraDebug && hud.gameState !== 'title' && (
-        <CameraDebugOverlay
-          debug={hud.cameraDebug}
-          canvasWidth={canvasSize.width}
-          canvasHeight={canvasSize.height}
-        />
-      )}
 
       {hud.gameState === 'title' && (
         <TitleScreen onStart={() => engineRef.current?.startGame()} />
@@ -120,7 +99,6 @@ export const GameShell: React.FC = () => {
           onToggleIntegerScale={() => {
             if (engineRef.current) {
               setIntegerScale(engineRef.current.toggleIntegerScale());
-              setCanvasSize(engineRef.current.getCanvasDisplaySize());
             }
           }}
           onReturnToTitle={() => engineRef.current?.returnToTitle()}

@@ -176,6 +176,9 @@ export class SoulForgeBuilder {
     group.add(furnaceGroup);
     colliders.push({
       id: 'forge_furnace',
+      objectId: 'soul_forge_workshop',
+      shape: 'aabb',
+      regionId: 'soul_forge_hearth',
       minX: -2.25,
       maxX: 2.25,
       minZ: -3.9,
@@ -234,6 +237,14 @@ export class SoulForgeBuilder {
     group.add(anvilGroup);
     colliders.push({
       id: 'forge_anvil',
+      objectId: 'main_anvil',
+      shape: 'obb',
+      regionId: 'soul_forge_hearth',
+      x: 2.0,
+      z: 0.9,
+      halfWidth: 0.72,
+      halfDepth: 0.45,
+      rotationY: -0.35,
       minX: 1.35,
       maxX: 2.75,
       minZ: 0.25,
@@ -298,6 +309,14 @@ export class SoulForgeBuilder {
       group.add(rack);
       colliders.push({
         id,
+        objectId: id,
+        shape: 'obb',
+        regionId: 'soul_forge_hearth',
+        x: rx,
+        z: rz,
+        halfWidth: 0.88,
+        halfDepth: 0.32,
+        rotationY: ry,
         minX: rx - 0.9,
         maxX: rx + 0.9,
         minZ: rz - 0.5,
@@ -333,6 +352,9 @@ export class SoulForgeBuilder {
 
     colliders.push({
       id: 'forge_supplies_west',
+      objectId: 'forge_supplies_west',
+      shape: 'aabb',
+      regionId: 'soul_forge_hearth',
       minX: -4.8,
       maxX: -1.6,
       minZ: 1.0,
@@ -366,6 +388,14 @@ export class SoulForgeBuilder {
     group.add(benchGroup);
     colliders.push({
       id: 'forge_workbench',
+      objectId: 'forge_workbench',
+      shape: 'obb',
+      regionId: 'soul_forge_hearth',
+      x: -3.6,
+      z: 3.4,
+      halfWidth: 1.0,
+      halfDepth: 0.48,
+      rotationY: 0.25,
       minX: -4.6,
       maxX: -2.6,
       minZ: 2.85,
@@ -436,6 +466,14 @@ export class SoulForgeBuilder {
     group.add(woodShed);
     colliders.push({
       id: 'forge_wood_shed',
+      objectId: 'forge_wood_shed',
+      shape: 'obb',
+      regionId: 'soul_forge_hearth',
+      x: 4.2,
+      z: -3.6,
+      halfWidth: 1.25,
+      halfDepth: 0.85,
+      rotationY: -0.32,
       minX: 2.85,
       maxX: 5.55,
       minZ: -4.55,
@@ -495,6 +533,14 @@ export class SoulForgeBuilder {
     group.add(repairStation);
     colliders.push({
       id: 'forge_repair_station',
+      objectId: 'forge_repair_station',
+      shape: 'obb',
+      regionId: 'soul_forge_hearth',
+      x: 4.35,
+      z: 3.0,
+      halfWidth: 1.1,
+      halfDepth: 0.56,
+      rotationY: -0.35,
       minX: 3.2,
       maxX: 5.5,
       minZ: 2.35,
@@ -559,10 +605,16 @@ export class SoulForgeBuilder {
       group.add(brazier);
       colliders.push({
         id: `forge_brazier_${bx}`,
-        minX: bx - 0.48,
-        maxX: bx + 0.48,
-        minZ: bz - 0.48,
-        maxZ: bz + 0.48,
+        objectId: `forge_brazier_${bx}`,
+        shape: 'circle',
+        regionId: 'soul_forge_hearth',
+        x: bx,
+        z: bz,
+        radius: 0.45,
+        minX: bx - 0.45,
+        maxX: bx + 0.45,
+        minZ: bz - 0.45,
+        maxZ: bz + 0.45,
         tag: 'building',
       });
     }
@@ -618,10 +670,18 @@ export class SoulForgeBuilder {
 
       colliders.push({
         id: `hub_fence_${i}`,
-        minX: px - 1.05,
-        maxX: px + 1.05,
-        minZ: pz - 1.05,
-        maxZ: pz + 1.05,
+        objectId: `hub_fence_${i}`,
+        shape: 'obb',
+        regionId: 'soul_forge_hearth',
+        x: px,
+        z: pz,
+        halfWidth: 1.32,
+        halfDepth: 0.24,
+        rotationY: angle,
+        minX: px - 1.32,
+        maxX: px + 1.32,
+        minZ: pz - 1.32,
+        maxZ: pz + 1.32,
         tag: 'fence',
       });
     }
@@ -661,8 +721,17 @@ export class SoulForgeBuilder {
       wp.add(wRoof, wLantern);
       group.add(wp);
 
+      const wpRotY = wx < 0 ? Math.PI / 4 : -Math.PI / 4;
       colliders.push({
         id: `hub_watch_post_${idx}`,
+        objectId: `forge_watch_post_${idx}`,
+        shape: 'obb',
+        regionId: 'soul_forge_hearth',
+        x: wx,
+        z: wz,
+        halfWidth: 1.15,
+        halfDepth: 1.15,
+        rotationY: wpRotY,
         minX: wx - 1.2,
         maxX: wx + 1.2,
         minZ: wz - 1.2,
@@ -731,6 +800,12 @@ export class SoulForgeBuilder {
 
       colliders.push({
         id: `hub_gate_pillar_${idx}`,
+        objectId: `hub_gate_pillar_${idx}`,
+        shape: 'circle',
+        regionId: 'soul_forge_hearth',
+        x: gx,
+        z: gz,
+        radius: 0.52,
         minX: gx - 0.52,
         maxX: gx + 0.52,
         minZ: gz - 0.52,

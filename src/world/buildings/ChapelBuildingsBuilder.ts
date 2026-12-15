@@ -55,12 +55,37 @@ export function buildForgottenChapelBuildings(ctx: BuildingBuildContext): void {
     cw.position.set(wx, 0, 8.8);
     cw.castShadow = true;
     chapel.add(cw);
+    colliders.push({
+      id: `chapel_courtyard_wall_${wx}`,
+      objectId: `chapel_courtyard_wall_${wx}`,
+      shape: 'aabb',
+      regionId: 'forgotten_chapel',
+      minX: 4 + wx - 1.9,
+      maxX: 4 + wx + 1.9,
+      minZ: -39 + 8.8 - 0.38,
+      maxZ: -39 + 8.8 + 0.38,
+      tag: 'fence',
+    });
   }
   for (const px of [-9.4, 9.4]) {
     const pillar = new THREE.Mesh(ruinedPillarGeo, stoneSingleMat);
     pillar.position.set(px, 0, 8.6);
     pillar.castShadow = true;
     chapel.add(pillar);
+    colliders.push({
+      id: `chapel_courtyard_pillar_${px}`,
+      objectId: `chapel_courtyard_pillar_${px}`,
+      shape: 'circle',
+      regionId: 'forgotten_chapel',
+      x: 4 + px,
+      z: -39 + 8.6,
+      radius: 0.45,
+      minX: 4 + px - 0.45,
+      maxX: 4 + px + 0.45,
+      minZ: -39 + 8.6 - 0.45,
+      maxZ: -39 + 8.6 + 0.45,
+      tag: 'ruin',
+    });
   }
 
   // Statue Gallery: Sculpted Hooded Statues framing the courtyard approach
@@ -80,10 +105,13 @@ export function buildForgottenChapelBuildings(ctx: BuildingBuildContext): void {
     chapel.add(statue);
     colliders.push({
       id: `chapel_statue_${sx}`,
-      minX: 4 + sx - 0.7,
-      maxX: 4 + sx + 0.7,
-      minZ: -39 + 8.6 - 0.7,
-      maxZ: -39 + 8.6 + 0.7,
+      objectId: 'chapel_statue_gallery',
+      shape: 'aabb',
+      regionId: 'forgotten_chapel',
+      minX: 4 + sx - 0.65,
+      maxX: 4 + sx + 0.65,
+      minZ: -39 + 8.6 - 0.65,
+      maxZ: -39 + 8.6 + 0.65,
       tag: 'building',
     });
   }
@@ -109,11 +137,19 @@ export function buildForgottenChapelBuildings(ctx: BuildingBuildContext): void {
     chapel.add(bench);
     colliders.push({
       id: `chapel_bench_${bx}`,
+      objectId: `chapel_bench_${bx}`,
+      shape: 'obb',
+      regionId: 'forgotten_chapel',
+      x: 4 + bx,
+      z: -39 + 6.2,
+      halfWidth: 0.85,
+      halfDepth: 0.4,
+      rotationY: bx < 0 ? 0.25 : -0.25,
       minX: 4 + bx - 0.9,
       maxX: 4 + bx + 0.9,
       minZ: -39 + 6.2 - 0.45,
       maxZ: -39 + 6.2 + 0.45,
-      tag: 'building',
+      tag: 'prop',
     });
   }
 
@@ -280,6 +316,9 @@ export function buildForgottenChapelBuildings(ctx: BuildingBuildContext): void {
     chapel.add(tomb);
     colliders.push({
       id: `priest_tomb_${ptx}_${ptz}`,
+      objectId: `priest_tomb_${ptx}_${ptz}`,
+      shape: 'aabb',
+      regionId: 'forgotten_chapel',
       minX: 4 + ptx - 0.8,
       maxX: 4 + ptx + 0.8,
       minZ: -39 + ptz - 1.2,
@@ -349,6 +388,9 @@ export function buildForgottenChapelBuildings(ctx: BuildingBuildContext): void {
   group.add(chapel);
   colliders.push({
     id: 'chapel_main_block',
+    objectId: 'forgotten_chapel_main',
+    shape: 'aabb',
+    regionId: 'forgotten_chapel',
     minX: -6.5,
     maxX: 14.5,
     minZ: -43.8,
@@ -424,11 +466,19 @@ export function buildForgottenChapelBuildings(ctx: BuildingBuildContext): void {
   group.add(ruinedWing);
   colliders.push({
     id: 'chapel_ruined_wing',
+    objectId: 'forgotten_chapel_ruined_wing',
+    shape: 'obb',
+    regionId: 'forgotten_chapel',
+    x: -11.8,
+    z: -39.0,
+    halfWidth: 2.6,
+    halfDepth: 2.1,
+    rotationY: 0.08,
     minX: -14.5,
     maxX: -9.1,
     minZ: -41.2,
     maxZ: -36.8,
-    tag: 'building',
+    tag: 'ruin',
   });
   BuildingAssetRegistry.registerFootprint({
     id: 'forgotten_chapel_ruined_wing',
@@ -481,6 +531,14 @@ export function buildForgottenChapelBuildings(ctx: BuildingBuildContext): void {
   group.add(bellTower);
   colliders.push({
     id: 'chapel_broken_bell_tower',
+    objectId: 'forgotten_chapel_bell_tower',
+    shape: 'obb',
+    regionId: 'forgotten_chapel',
+    x: 17.5,
+    z: -38.8,
+    halfWidth: 1.65,
+    halfDepth: 1.65,
+    rotationY: -0.14,
     minX: 15.8,
     maxX: 19.2,
     minZ: -40.5,

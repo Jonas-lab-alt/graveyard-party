@@ -94,11 +94,28 @@ export interface RegionDefinition {
 
 export interface ColliderBox {
   id: string;
+  objectId?: string;
+  shape?: 'aabb' | 'obb' | 'circle' | 'segment';
   minX: number;
   maxX: number;
   minZ: number;
   maxZ: number;
-  tag: 'building' | 'cliff' | 'fence' | 'tree' | 'gravestone' | 'rock' | 'locked_gate';
+  x?: number;
+  z?: number;
+  halfWidth?: number;
+  halfDepth?: number;
+  rotationY?: number;
+  radius?: number;
+  ax?: number;
+  az?: number;
+  bx?: number;
+  bz?: number;
+  thickness?: number;
+  layer?: number;
+  mask?: number;
+  enabled?: boolean;
+  regionId?: RegionId;
+  tag: 'building' | 'cliff' | 'fence' | 'tree' | 'gravestone' | 'rock' | 'locked_gate' | 'prop' | 'ruin' | 'boundary';
 }
 
 export interface InteractableObject {
@@ -127,5 +144,4 @@ export interface HudSnapshot {
   debugMode: boolean;
   nearbyInteractable: InteractableObject | null;
   toastMessage: string | null;
-  cameraDebug?: import('../rendering/CameraConfig').CameraDebugSnapshot | null;
 }

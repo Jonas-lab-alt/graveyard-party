@@ -51,6 +51,9 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
     group.add(parapet);
     colliders.push({
       id: `pilgrim_bridge_parapet_${bx}`,
+      objectId: 'pilgrim_stone_bridge',
+      shape: 'aabb',
+      regionId: 'broken_pilgrim_road',
       minX: bx - 0.42,
       maxX: bx + 0.42,
       minZ: 40.7,
@@ -93,6 +96,12 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
     tollGroup.add(tollPillar);
     colliders.push({
       id: `pilgrim_toll_${px}`,
+      objectId: 'pilgrim_toll_gate',
+      shape: 'circle',
+      regionId: 'broken_pilgrim_road',
+      x: px,
+      z: 17.5,
+      radius: 0.48,
       minX: px - 0.48,
       maxX: px + 0.48,
       minZ: 17.0,
@@ -138,6 +147,9 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
   group.add(tollGroup);
   colliders.push({
     id: 'pilgrim_toll_booth',
+    objectId: 'pilgrim_toll_gate',
+    shape: 'aabb',
+    regionId: 'broken_pilgrim_road',
     minX: -5.5,
     maxX: -3.6,
     minZ: 16.45,
@@ -199,6 +211,14 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
   group.add(caravan);
   colliders.push({
     id: 'pilgrim_caravan_shelter',
+    objectId: 'pilgrim_caravan_shelter',
+    shape: 'obb',
+    regionId: 'broken_pilgrim_road',
+    x: 9.2,
+    z: 22.5,
+    halfWidth: 1.9,
+    halfDepth: 1.6,
+    rotationY: -0.25,
     minX: 7.2,
     maxX: 11.2,
     minZ: 20.8,
@@ -259,6 +279,14 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
   group.add(shrineGroup);
   colliders.push({
     id: 'pilgrim_shrine',
+    objectId: 'pilgrim_roadside_shrine',
+    shape: 'obb',
+    regionId: 'broken_pilgrim_road',
+    x: -11.6,
+    z: 25.0,
+    halfWidth: 0.92,
+    halfDepth: 0.8,
+    rotationY: 0.45,
     minX: -12.6,
     maxX: -10.6,
     minZ: 24.0,
@@ -320,6 +348,14 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
   group.add(watchPost);
   colliders.push({
     id: 'pilgrim_watch_post',
+    objectId: 'pilgrim_watch_post',
+    shape: 'obb',
+    regionId: 'broken_pilgrim_road',
+    x: -6.5,
+    z: 35.8,
+    halfWidth: 1.25,
+    halfDepth: 1.25,
+    rotationY: 0.2,
     minX: -7.8,
     maxX: -5.2,
     minZ: 34.5,
@@ -359,6 +395,14 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
   group.add(monument);
   colliders.push({
     id: 'pilgrim_old_monument',
+    objectId: 'pilgrim_old_monument',
+    shape: 'obb',
+    regionId: 'broken_pilgrim_road',
+    x: 9.0,
+    z: 35.4,
+    halfWidth: 0.95,
+    halfDepth: 0.95,
+    rotationY: -0.15,
     minX: 8.0,
     maxX: 10.0,
     minZ: 34.4,
@@ -407,6 +451,14 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
   group.add(restShelter);
   colliders.push({
     id: 'pilgrim_rest_shelter',
+    objectId: 'pilgrim_rest_shelter',
+    shape: 'obb',
+    regionId: 'broken_pilgrim_road',
+    x: -14.5,
+    z: 37.2,
+    halfWidth: 1.4,
+    halfDepth: 1.2,
+    rotationY: 0.35,
     minX: -16.0,
     maxX: -13.0,
     minZ: 35.9,
@@ -480,11 +532,19 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
     group.add(cart);
     colliders.push({
       id,
+      objectId: id,
+      shape: 'obb',
+      regionId: 'broken_pilgrim_road',
+      x: cx,
+      z: cz,
+      halfWidth: 1.2,
+      halfDepth: 1.5,
+      rotationY: rot,
       minX: cx - 1.5,
       maxX: cx + 1.5,
       minZ: cz - 1.5,
       maxZ: cz + 1.5,
-      tag: 'building',
+      tag: 'prop',
     });
   };
 
@@ -514,8 +574,38 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
   ruin2.castShadow = true;
   group.add(ruin1, ruin2);
   colliders.push(
-    { id: 'pilgrim_ruin_1', minX: -8.2, maxX: -4.8, minZ: 20.5, maxZ: 21.9, tag: 'building' },
-    { id: 'pilgrim_ruin_2', minX: 5.1, maxX: 8.5, minZ: 31.8, maxZ: 33.2, tag: 'building' }
+    {
+      id: 'pilgrim_ruin_1',
+      objectId: 'pilgrim_ruin_1',
+      shape: 'obb',
+      regionId: 'broken_pilgrim_road',
+      x: -6.5,
+      z: 21.2,
+      halfWidth: 1.6,
+      halfDepth: 0.4,
+      rotationY: 0.2,
+      minX: -8.2,
+      maxX: -4.8,
+      minZ: 20.5,
+      maxZ: 21.9,
+      tag: 'ruin',
+    },
+    {
+      id: 'pilgrim_ruin_2',
+      objectId: 'pilgrim_ruin_2',
+      shape: 'obb',
+      regionId: 'broken_pilgrim_road',
+      x: 6.8,
+      z: 32.5,
+      halfWidth: 1.6,
+      halfDepth: 0.4,
+      rotationY: -0.35,
+      minX: 5.1,
+      maxX: 8.5,
+      minZ: 31.8,
+      maxZ: 33.2,
+      tag: 'ruin',
+    }
   );
 
   for (const [mx, mz] of [[-2.9, 21.2], [3.2, 34.6], [-15.8, 30.0]]) {
@@ -547,10 +637,16 @@ export function buildPilgrimRoadBuildings(ctx: BuildingBuildContext): void {
   group.add(signGroup);
   colliders.push({
     id: 'pilgrim_signpost',
+    objectId: 'pilgrim_signpost',
+    shape: 'circle',
+    regionId: 'broken_pilgrim_road',
+    x: 4.5,
+    z: 26.0,
+    radius: 0.4,
     minX: 4.0,
     maxX: 5.0,
     minZ: 25.5,
     maxZ: 26.5,
-    tag: 'building',
+    tag: 'prop',
   });
 }
