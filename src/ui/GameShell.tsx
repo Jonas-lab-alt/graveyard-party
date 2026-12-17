@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Engine } from '../core/Engine';
 import { EventBus } from '../core/EventBus';
 import { HudSnapshot } from '../data/types';
+import { DesignSystemPreviewModal } from './DesignSystemPreviewModal';
 import { HUD } from './HUD';
 import { PauseModal } from './PauseModal';
 import { TitleScreen } from './TitleScreen';
@@ -9,7 +10,7 @@ import { WorldOverviewModal } from './WorldOverviewModal';
 
 const INITIAL_HUD: HudSnapshot = {
   day: 1,
-  dayPhase: 'Twilight',
+  dayPhase: 'Night',
   gameState: 'title',
   regionId: 'soul_forge_hearth',
   regionName: 'Soul Forge Hearth',
@@ -25,6 +26,9 @@ const INITIAL_HUD: HudSnapshot = {
   fps: 60,
   isMuted: false,
   debugMode: false,
+  visualPreset: 'night',
+  visualPresetLabel: 'Night',
+  atmosphereEnabled: true,
   nearbyInteractable: null,
   toastMessage: null,
 };
@@ -36,6 +40,9 @@ export const GameShell: React.FC = () => {
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [integerScale, setIntegerScale] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [uiKitOpen, setUiKitOpen] = useState(false);
+  const modalOpenRef = useRef(false);
+  modalOpenRef.current = overviewOpen || uiKitOpen;
 
   useEffect(() => {
     const container = mountRef.current;
@@ -52,10 +59,13 @@ export const GameShell: React.FC = () => {
       if (e.code === 'Tab') {
         e.preventDefault();
         if (state === 'playing') {
+          setUiKitOpen(false);
           setOverviewOpen((v) => !v);
         }
-      } else if (e.code === 'Escape') {
+      } else if (e.code === 'Escape' && modalOpenRef.current) {
+        engineRef.current?.input.clear();
         setOverviewOpen(false);
+        setUiKitOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -69,20 +79,28 @@ export const GameShell: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    engineRef.current?.setUiModalOpen(overviewOpen);
-  }, [overviewOpen]);
+    engineRef.current?.setUiModalOpen(overviewOpen || uiKitOpen);
+  }, [overviewOpen, uiKitOpen]);
 
   useEffect(() => {
-    if (hud.gameState === 'title' && overviewOpen) {
-      setOverviewOpen(false);
+    if (hud.gameState === 'title') {
+      if (overviewOpen) setOverviewOpen(false);
+      if (uiKitOpen) setUiKitOpen(false);
     }
-  }, [hud.gameState, overviewOpen]);
+  }, [hud.gameState, overviewOpen, uiKitOpen]);
+
+  useEffect(() => {
+    if (!hud.debugMode && uiKitOpen) {
+      setUiKitOpen(false);
+    }
+  }, [hud.debugMode, uiKitOpen]);
 
   return (
-    <div className="relative w-screen h-screen bg-[#090714] overflow-hidden flex items-center justify-center">
+    <div className="relative w-screen h-screen bg-[var(--ui-bg-primary)] overflow-hidden flex items-center justify-center">
       {/* Isolated WebGL mount container */}
       <div
         ref={mountRef}
+        data-testid="webgl-canvas-container"
         className="w-full h-full flex items-center justify-center"
       />
 
@@ -99,6 +117,9 @@ export const GameShell: React.FC = () => {
           onToggleDebug={() => engineRef.current?.toggleDebugMode()}
           onToggleFullscreen={() => engineRef.current?.toggleFullscreen()}
           onToggleOverviewMap={() => setOverviewOpen((v) => !v)}
+          onSelectVisualPreset={(presetId) => engineRef.current?.setVisualPreset(presetId)}
+          onToggleAtmosphere={() => engineRef.current?.toggleAtmosphere()}
+          onOpenUiKit={() => setUiKitOpen(true)}
         />
       )}
 
@@ -114,7 +135,11 @@ export const GameShell: React.FC = () => {
         />
       )}
 
-      {hud.gameState === 'paused' && !overviewOpen && (
+      {uiKitOpen && hud.debugMode && hud.gameState !== 'title' && (
+        <DesignSystemPreviewModal onClose={() => setUiKitOpen(false)} />
+      )}
+
+      {hud.gameState === 'paused' && !overviewOpen && !uiKitOpen && (
         <PauseModal
           isMuted={hud.isMuted}
           debugMode={hud.debugMode}

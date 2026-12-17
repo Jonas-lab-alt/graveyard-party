@@ -1,3 +1,4 @@
+import { TimeOfDayPresetId } from '../data/lightingPresets';
 import {
   GamePhaseState,
   InteractableObject,
@@ -47,6 +48,8 @@ export interface GameEvents {
   'interactable:triggered': { interactable: InteractableObject };
   'audio:muteChanged': { isMuted: boolean };
   'debug:toggled': { enabled: boolean };
+  'visual:presetChanged': { presetId: TimeOfDayPresetId; label: string };
+  'atmosphere:toggled': { enabled: boolean };
   'toast:show': { message: string };
 }
 

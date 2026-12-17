@@ -1,10 +1,22 @@
 import React, { useState } from 'react';
 import { Bug, Compass, Map as MapIcon, Maximize2, Pause, Volume2, VolumeX } from 'lucide-react';
 import { EventBus } from '../core/EventBus';
+import { TimeOfDayPresetId } from '../data/lightingPresets';
 import { WORLD_REGIONS } from '../data/regions';
 import { HudSnapshot } from '../data/types';
-import { CurrentRegionHUD, REGION_ACCESS_META } from './CurrentRegionHUD';
+import { CurrentRegionHUD } from './CurrentRegionHUD';
+import { DebugVisualsPanel } from './DebugVisualsPanel';
 import { LocationNotificationUI } from './LocationNotificationUI';
+import {
+  Divider,
+  IconButton,
+  Panel,
+  ProgressBar,
+  SecondaryButton,
+  StatusIndicator,
+  ToastNotice,
+  Tooltip,
+} from './design-system';
 
 interface HUDProps {
   hud: HudSnapshot;
@@ -14,6 +26,9 @@ interface HUDProps {
   onToggleDebug: () => void;
   onToggleFullscreen: () => void;
   onToggleOverviewMap: () => void;
+  onSelectVisualPreset: (presetId: TimeOfDayPresetId) => void;
+  onToggleAtmosphere: () => void;
+  onOpenUiKit: () => void;
 }
 
 export const HUD: React.FC<HUDProps> = ({
@@ -24,123 +39,182 @@ export const HUD: React.FC<HUDProps> = ({
   onToggleDebug,
   onToggleFullscreen,
   onToggleOverviewMap,
+  onSelectVisualPreset,
+  onToggleAtmosphere,
+  onOpenUiKit,
 }) => {
   const [legendOpen, setLegendOpen] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-10 pointer-events-none p-4 flex flex-col justify-between">
+    <div className="fixed inset-0 z-10 pointer-events-none p-2.5 sm:p-4 flex flex-col justify-between">
       {/* Screen-space Location Discovery, Revisit & Locked Entrance Notifications */}
       <LocationNotificationUI bus={bus} />
 
-      {/* Top Row: Left Region HUD & Right Controls */}
-      <div className="flex items-start justify-between gap-4">
-        <CurrentRegionHUD hud={hud} />
+      {/* Top Row: Left Region HUD (+ optional Debug Panel) & Right Utility Controls */}
+      <div className="flex items-start justify-between gap-2 sm:gap-4">
+        <div className="flex flex-col items-start gap-2">
+          <CurrentRegionHUD hud={hud} />
+          {hud.debugMode && (
+            <DebugVisualsPanel
+              activePreset={hud.visualPreset}
+              atmosphereEnabled={hud.atmosphereEnabled}
+              onSelectPreset={onSelectVisualPreset}
+              onToggleAtmosphere={onToggleAtmosphere}
+              onOpenUiKit={onOpenUiKit}
+            />
+          )}
+        </div>
 
         {/* Top-Right Controls & Compass */}
-        <div className="pointer-events-auto flex items-center gap-2">
-          <div className="hidden sm:flex items-center gap-1.5 bg-[#0e0b1c]/90 border border-slate-600/70 px-2.5 py-2 text-xs font-mono-hud text-slate-300">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          <Panel
+            variant="default"
+            className="hidden md:flex items-center gap-1.5 px-2.5 h-10 text-xs font-mono-hud text-slate-300"
+          >
             <Compass className="w-4 h-4 text-purple-300" aria-hidden="true" />
             <span>N ↑</span>
-          </div>
+          </Panel>
 
-          <button
-            type="button"
-            onClick={onToggleOverviewMap}
+          <SecondaryButton
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleOverviewMap();
+            }}
             title="World Overview Map (Tab)"
             aria-label="Open World Overview Map"
-            className="h-10 px-2.5 flex items-center gap-1.5 bg-[#0e0b1c]/90 border border-slate-600/70 text-xs font-mono-hud text-slate-200 hover:text-white hover:border-slate-400 transition-colors cursor-pointer"
+            className="!px-2.5 text-xs font-mono-hud"
           >
-            <MapIcon className="w-4 h-4 text-teal-300" />
-            <span className="hidden sm:inline">Map</span>
-          </button>
+            <MapIcon className="w-4 h-4 text-teal-300" aria-hidden="true" />
+            <span className="hidden md:inline">Map</span>
+          </SecondaryButton>
 
-          <button
-            type="button"
-            onClick={onToggleDebug}
-            title="Toggle Debug Coordinates (G)"
-            aria-label="Toggle Debug Coordinates"
-            className={`w-10 h-10 flex items-center justify-center border transition-colors cursor-pointer ${
-              hud.debugMode
-                ? 'bg-purple-900/80 border-purple-400 text-purple-100'
-                : 'bg-[#0e0b1c]/90 border-slate-600/70 text-slate-300 hover:text-white hover:border-slate-400'
-            }`}
-          >
-            <Bug className="w-4 h-4" />
-          </button>
+          <Tooltip content="Toggle Debug & Visual Presets (G)">
+            <IconButton
+              active={hud.debugMode}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleDebug();
+              }}
+              aria-label="Toggle Debug Coordinates"
+              aria-pressed={hud.debugMode}
+            >
+              <Bug className="w-4 h-4" />
+            </IconButton>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={onToggleFullscreen}
-            title="Fullscreen (F)"
-            aria-label="Toggle Fullscreen"
-            className="w-10 h-10 flex items-center justify-center bg-[#0e0b1c]/90 border border-slate-600/70 text-slate-300 hover:text-white hover:border-slate-400 transition-colors cursor-pointer"
-          >
-            <Maximize2 className="w-4 h-4" />
-          </button>
+          <Tooltip content="Fullscreen (F)">
+            <IconButton
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleFullscreen();
+              }}
+              aria-label="Toggle Fullscreen"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </IconButton>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={onToggleMute}
-            title="Mute / Unmute Audio (M)"
-            aria-label={hud.isMuted ? 'Unmute Audio' : 'Mute Audio'}
-            className="w-10 h-10 flex items-center justify-center bg-[#0e0b1c]/90 border border-slate-600/70 text-slate-300 hover:text-white hover:border-slate-400 transition-colors cursor-pointer"
-          >
-            {hud.isMuted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4 text-amber-300" />}
-          </button>
+          <Tooltip content={hud.isMuted ? 'Unmute Audio (M)' : 'Mute Audio (M)'}>
+            <IconButton
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleMute();
+              }}
+              aria-label={hud.isMuted ? 'Unmute Audio' : 'Mute Audio'}
+            >
+              {hud.isMuted ? (
+                <VolumeX className="w-4 h-4 text-rose-300" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-amber-300" />
+              )}
+            </IconButton>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={onTogglePause}
-            title="Pause (P / Esc)"
-            aria-label="Pause Game"
-            className="w-10 h-10 flex items-center justify-center bg-[#0e0b1c]/90 border border-slate-600/70 text-slate-300 hover:text-white hover:border-slate-400 transition-colors cursor-pointer"
-          >
-            <Pause className="w-4 h-4" />
-          </button>
+          <Tooltip content="Pause (P / Esc)">
+            <IconButton
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onTogglePause();
+              }}
+              aria-label="Pause Game"
+            >
+              <Pause className="w-4 h-4" />
+            </IconButton>
+          </Tooltip>
         </div>
       </div>
 
-      {/* Bottom Row: Center Interaction Prompt/Toast & Right Collapsible Region Directory */}
-      <div className="flex items-end justify-between gap-4">
-        <div className="hidden md:block text-[11px] font-mono-hud text-slate-400/90 bg-[#0e0b1c]/80 border border-slate-700/60 px-2.5 py-1.5">
+      {/* Bottom Row: Controls Hint, Interaction Prompt/Toast & Collapsible Region Atlas */}
+      <div className="flex items-end justify-between gap-2 sm:gap-4">
+        <Panel
+          variant="inset"
+          className="hidden md:block text-[11px] font-mono-hud text-slate-300 px-2.5 py-1.5"
+        >
           WASD Move · E Inspect · Scroll Zoom
-        </div>
+        </Panel>
 
         {/* Bottom-Center Interaction Prompt & Toast */}
         <div className="flex flex-col items-center gap-2 mx-auto">
           {hud.toastMessage && (
-            <div className="bg-[#120e24]/95 border border-purple-400/70 px-4 py-2 text-xs sm:text-sm text-slate-100 max-w-md text-center shadow-[0_6px_20px_rgba(0,0,0,0.75)]">
-              {hud.toastMessage}
-            </div>
+            <ToastNotice tone="arcane" message={hud.toastMessage} />
           )}
 
           {hud.nearbyInteractable && (
-            <div className="bg-[#0e0b1c]/95 border border-amber-400/80 px-4 py-2 flex items-center gap-2.5 shadow-[0_4px_14px_rgba(0,0,0,0.7)]">
-              <span className="font-mono-hud text-xs font-semibold px-1.5 py-0.5 bg-amber-400 text-slate-950">
+            <Panel
+              variant="elevated"
+              tone="bronze"
+              className="px-3.5 py-2 flex items-center gap-2.5"
+            >
+              <span className="font-mono-hud text-xs font-semibold px-1.5 py-0.5 rounded-[2px] bg-amber-400 text-slate-950">
                 E
               </span>
               <span className="text-xs sm:text-sm font-medium text-slate-100 whitespace-nowrap">
                 {hud.nearbyInteractable.actionText}
               </span>
-            </div>
+            </Panel>
           )}
         </div>
 
         {/* Bottom-Right Collapsible World Atlas */}
         <div className="pointer-events-auto flex flex-col items-end">
           {legendOpen && (
-            <div className="mb-2 bg-[#0e0b1c]/95 border border-slate-600/80 p-3 w-72 shadow-[0_8px_24px_rgba(0,0,0,0.8)]">
-              <div className="flex items-center justify-between text-xs font-display font-semibold text-amber-300 pb-1.5 mb-2 border-b border-slate-700/70">
+            <Panel
+              variant="elevated"
+              tone="bronze"
+              ornateCorners
+              className="mb-2 p-3 w-72 sm:w-80"
+            >
+              <div className="flex items-center justify-between text-xs font-display font-semibold text-amber-300">
                 <span>World Regions</span>
                 <span className="font-mono-hud text-[11px] font-normal text-slate-400">
                   {hud.discoveredRegionIds.length}/{WORLD_REGIONS.length}
                 </span>
               </div>
+              <ProgressBar
+                label="Frontier Explored"
+                value={hud.discoveredRegionIds.length}
+                max={WORLD_REGIONS.length}
+                tone="spectral"
+                showRatio={false}
+                className="mt-2"
+              />
+              <Divider className="my-2.5" />
               <ul className="space-y-1.5 text-xs">
                 {WORLD_REGIONS.map((reg) => {
                   const isCurrent = reg.id === hud.regionId;
                   const isDiscovered = hud.discoveredRegionIds.includes(reg.id);
-                  const stateInfo = REGION_ACCESS_META[reg.accessState];
+                  const stateKind =
+                    reg.accessState === 'safe_hub'
+                      ? 'safe'
+                      : reg.accessState === 'explorable'
+                      ? 'explorable'
+                      : 'locked';
+                  const stateText =
+                    reg.accessState === 'safe_hub'
+                      ? 'Safe'
+                      : reg.accessState === 'explorable'
+                      ? 'Open'
+                      : 'Sealed';
                   return (
                     <li
                       key={reg.id}
@@ -156,24 +230,25 @@ export const HUD: React.FC<HUDProps> = ({
                         {isCurrent ? '▸ ' : ''}
                         {reg.name}
                       </span>
-                      <span className={`font-mono-hud text-[11px] shrink-0 ${stateInfo.colorClass}`}>
-                        {stateInfo.text}
-                      </span>
+                      <StatusIndicator kind={stateKind} label={stateText} />
                     </li>
                   );
                 })}
               </ul>
-            </div>
+            </Panel>
           )}
 
-          <button
-            type="button"
-            onClick={() => setLegendOpen((v) => !v)}
-            className="h-10 px-3 bg-[#0e0b1c]/90 border border-slate-600/70 hover:border-slate-400 text-xs font-mono-hud text-slate-200 flex items-center gap-2 cursor-pointer whitespace-nowrap"
+          <SecondaryButton
+            tone="bronze"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              setLegendOpen((v) => !v);
+            }}
+            className="text-xs font-mono-hud whitespace-nowrap"
           >
-            <MapIcon className="w-3.5 h-3.5 text-amber-300" />
+            <MapIcon className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
             <span>{legendOpen ? 'Hide Atlas' : 'Regions'}</span>
-          </button>
+          </SecondaryButton>
         </div>
       </div>
     </div>

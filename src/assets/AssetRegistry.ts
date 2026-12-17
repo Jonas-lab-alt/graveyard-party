@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AssetManager } from '../core/AssetManager';
 import { BuildingAssetRegistry } from './buildings/BuildingAssetRegistry';
+import { CharacterAssetRegistry } from './character/CharacterAssetRegistry';
 
 export type AssetKind = 'texture' | 'material' | 'geometry' | 'building';
 export type AssetIntegrationStatus = 'integrated' | 'shared_unit' | 'cloned_repeat';
@@ -115,10 +116,13 @@ const TEXTURE_META: Record<string, AssetSourceMeta> = {
   pilgrim_canvas_tarp: { sourcePath: 'src/assets/buildings/pilgrim_road/PilgrimRoadBuildings.ts', category: 'architecture_roof', region: 'broken_pilgrim_road' },
   corrugated_iron_roof: { sourcePath: 'src/assets/buildings/mine/MineBuildings.ts', category: 'architecture_roof', region: 'forgotten_mine' },
 
-  player_face: { sourcePath: 'src/assets/environment/EnvironmentAssetRegistry.ts', category: 'character', region: 'player_entity', worldDimensions: '0.58x0.54x0.54u head' },
-  player_apron: { sourcePath: 'src/assets/environment/EnvironmentAssetRegistry.ts', category: 'character', region: 'player_entity', worldDimensions: '0.66x0.62x0.44u torso' },
-  player_tunic: { sourcePath: 'src/assets/environment/EnvironmentAssetRegistry.ts', category: 'character', region: 'player_entity', worldDimensions: 'Player tunic & arms' },
-  player_helmet: { sourcePath: 'src/assets/environment/EnvironmentAssetRegistry.ts', category: 'character', region: 'player_entity', worldDimensions: 'Player hooded smith helm' },
+  ...CharacterAssetRegistry.getTextureMetadata(),
+  shadowbound_leather: {
+    sourcePath: 'src/assets/character/CharacterMaterialFactory.ts',
+    category: 'character',
+    region: 'player_entity',
+    worldDimensions: 'Worn leather trim, glove, pouch & hammer shaft',
+  },
 };
 
 function describeTextureDims(tex: THREE.Texture): string {
@@ -191,13 +195,16 @@ export class AssetRegistry {
 
     for (const [key, mat] of assets.getMaterialEntries()) {
       const meta = TEXTURE_META[key];
+      const isCharMat = key.startsWith('shadowbound_');
       entries.push({
         id: `mat:${key}`,
         name: key,
         kind: 'material',
-        sourcePath: 'src/assets/MaterialLibrary.ts',
-        category: meta?.category ?? 'material',
-        region: meta?.region ?? 'shared',
+        sourcePath: isCharMat
+          ? 'src/assets/character/CharacterMaterialFactory.ts'
+          : 'src/assets/MaterialLibrary.ts',
+        category: meta?.category ?? (isCharMat ? 'character' : 'material'),
+        region: meta?.region ?? (isCharMat ? 'player_entity' : 'shared'),
         textureDimensions:
           mat instanceof THREE.MeshStandardMaterial && mat.map
             ? describeTextureDims(mat.map)
@@ -211,19 +218,24 @@ export class AssetRegistry {
 
     for (const [key, geo] of assets.getGeometryEntries()) {
       const isSharedUnit = key.startsWith('unit_') || key.startsWith('bldg_');
+      const isCharGeo = key.startsWith('shadowbound_');
       entries.push({
         id: `geo:${key}`,
         name: key,
         kind: 'geometry',
-        sourcePath: 'src/assets/GeometryLibrary.ts',
-        category: key.startsWith('decal_')
+        sourcePath: isCharGeo
+          ? 'src/assets/character/CharacterGeometryFactory.ts'
+          : 'src/assets/GeometryLibrary.ts',
+        category: isCharGeo
+          ? 'character'
+          : key.startsWith('decal_')
           ? 'decal'
           : key.startsWith('gravestone_') || key.startsWith('grave_') || key.startsWith('cross_')
           ? 'cemetery_prop'
           : key.startsWith('tree_') || key.startsWith('fallen_') || key.startsWith('root_')
           ? 'tree'
           : 'architecture_or_prop',
-        region: 'shared',
+        region: isCharGeo ? 'player_entity' : 'shared',
         textureDimensions: 'N/A',
         worldDimensions: describeGeometryBounds(geo),
         pivot: inferPivotRule(geo),

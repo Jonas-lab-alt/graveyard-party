@@ -5,6 +5,7 @@ import { CollisionLayer } from '../data/playerMovementConfig';
 import { WORLD_REGIONS } from '../data/regions';
 import { ColliderBox, InteractableObject, RegionId } from '../data/types';
 import { WORLD_BOUNDARY_SEGMENTS } from '../data/worldBoundaries';
+import { EffectiveAtmosphereTargets } from '../rendering/lightingMath';
 import { CollisionRegistry } from '../systems/CollisionRegistry';
 import { pointInPolygon } from '../utils/geometryMath';
 import { AtmosphereEffects } from './AtmosphereEffects';
@@ -18,13 +19,14 @@ export class WorldManager {
   private readonly collisionRegistry = new CollisionRegistry(4.0);
   private readonly interactables: InteractableObject[] = [];
   private readonly disposables: THREE.BufferGeometry[] = [];
+  private readonly instancedMeshes: THREE.InstancedMesh[] = [];
   private readonly forge: SoulForgeResult;
   private readonly lockedBarriers: THREE.Mesh[];
   private readonly atmosphere: AtmosphereEffects;
 
   constructor(scene: THREE.Scene, assets: AssetManager) {
     BuildingAssetRegistry.clearFootprints();
-    TerrainBuilder.build(scene, assets, this.disposables);
+    const terrainGroup = TerrainBuilder.build(scene, assets, this.disposables);
     this.forge = SoulForgeBuilder.build(scene, assets, this.disposables);
     this.colliders.push(...this.forge.colliders);
 
@@ -32,7 +34,13 @@ export class WorldManager {
     this.colliders.push(...landmarks.colliders);
     this.lockedBarriers = landmarks.lockedBarriers;
 
-    PropsInstancer.build(scene, assets, this.colliders);
+    const propsGroup = PropsInstancer.build(scene, assets, this.colliders);
+    terrainGroup.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) this.instancedMeshes.push(obj);
+    });
+    propsGroup.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) this.instancedMeshes.push(obj);
+    });
     this.buildStaticCollisionRegistry();
     this.atmosphere = new AtmosphereEffects(scene, assets);
 
@@ -111,12 +119,27 @@ export class WorldManager {
     return this.interactables;
   }
 
-  update(elapsed: number, dt: number): void {
-    // Subtle forge fire flicker
+  getAtmosphere(): AtmosphereEffects {
+    return this.atmosphere;
+  }
+
+  getExternallyManagedLights(): Set<THREE.PointLight> {
+    return new Set([this.forge.furnaceLight, this.forge.rimLight]);
+  }
+
+  update(
+    elapsed: number,
+    dt: number,
+    focusX = 0,
+    focusZ = 0,
+    forgeLightMult = 1,
+    atmosphereTargets?: Readonly<EffectiveAtmosphereTargets>
+  ): void {
+    // Subtle forge fire flicker composed cleanly with active TimeOfDay forge multiplier
     const flicker =
       1 + Math.sin(elapsed * 11.3) * 0.08 + Math.sin(elapsed * 19.7) * 0.05;
-    this.forge.furnaceLight.intensity = 54 * flicker;
-    this.forge.rimLight.intensity = 26 * (0.94 + flicker * 0.06);
+    this.forge.furnaceLight.intensity = 54 * forgeLightMult * flicker;
+    this.forge.rimLight.intensity = 26 * forgeLightMult * (0.94 + flicker * 0.06);
     this.forge.fireMesh.scale.set(1, 0.92 + Math.sin(elapsed * 14) * 0.1, 1);
 
     // Subtle pulsing on locked arcane barriers
@@ -125,10 +148,11 @@ export class WorldManager {
       mat.opacity = 0.28 + Math.sin(elapsed * 2.4 + i) * 0.1;
     }
 
-    this.atmosphere.update(elapsed, dt);
+    this.atmosphere.update(elapsed, dt, focusX, focusZ, atmosphereTargets);
   }
 
   dispose(): void {
+    this.instancedMeshes.forEach((im) => im.dispose());
     this.disposables.forEach((g) => g.dispose());
     this.atmosphere.dispose();
   }

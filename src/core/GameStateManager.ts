@@ -4,7 +4,7 @@ import { EventBus } from './EventBus';
 export class GameStateManager {
   private state: GamePhaseState = 'title';
   private day = 1;
-  private dayPhase: DayPhase = 'Twilight';
+  private dayPhase: DayPhase = 'Night';
   private debugMode = false;
   private readonly bus: EventBus;
 
@@ -36,6 +36,10 @@ export class GameStateManager {
 
   getDayPhase(): DayPhase {
     return this.dayPhase;
+  }
+
+  setDayPhase(phase: DayPhase): void {
+    this.dayPhase = phase;
   }
 
   isDebugMode(): boolean {

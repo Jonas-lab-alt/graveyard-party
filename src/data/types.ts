@@ -1,3 +1,5 @@
+import { TimeOfDayPresetId } from './lightingPresets';
+
 export type RegionId =
   | 'soul_forge_hearth'
   | 'old_cemetery'
@@ -13,7 +15,7 @@ export type RegionType = 'hub' | 'cemetery' | 'grove' | 'chapel' | 'crypt' | 'ro
 
 export type GamePhaseState = 'title' | 'playing' | 'paused';
 
-export type DayPhase = 'Twilight' | 'Dusk' | 'Midnight' | 'Dawn';
+export type DayPhase = 'Twilight' | 'Dusk' | 'Midnight' | 'Dawn' | 'Day' | 'Overcast Day' | 'Night';
 
 export interface Vec2 {
   x: number;
@@ -174,6 +176,9 @@ export interface HudSnapshot {
   fps: number;
   isMuted: boolean;
   debugMode: boolean;
+  visualPreset: TimeOfDayPresetId;
+  visualPresetLabel: string;
+  atmosphereEnabled: boolean;
   nearbyInteractable: InteractableObject | null;
   toastMessage: string | null;
 }

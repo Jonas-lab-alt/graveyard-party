@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { AssetManager } from '../core/AssetManager';
 import { PALETTE } from './Palette';
 
-interface GothicShaderOptions {
+import { CharacterAssetRegistry } from './character/CharacterAssetRegistry';
+
+export interface GothicShaderOptions {
   ditheredEdge?: boolean;
   enableInkRim?: boolean;
   stepStrength?: number;
 }
 
-function applyGothicPixelShader(
+export function applyGothicPixelShader(
   mat: THREE.MeshStandardMaterial,
   options: GothicShaderOptions = {}
 ): THREE.MeshStandardMaterial {
@@ -141,6 +143,9 @@ export class MaterialLibrary {
       const base = assets.getTexture(key)!;
       if (rx === 1 && ry === 1) return base;
       const cloned = base.clone();
+      cloned.minFilter = THREE.NearestFilter;
+      cloned.magFilter = THREE.NearestFilter;
+      cloned.generateMipmaps = false;
       cloned.repeat.set(rx, ry);
       cloned.needsUpdate = true;
       assets.registerTexture(`${key}_${rx}x${ry}`, cloned);
@@ -701,18 +706,6 @@ export class MaterialLibrary {
     );
 
     assets.registerMaterial(
-      'player_boot',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          color: 0x161214,
-          roughness: 0.9,
-          metalness: 0.15,
-        }),
-        { enableInkRim: true, stepStrength: 0.45 }
-      )
-    );
-
-    assets.registerMaterial(
       'moon_disc',
       new THREE.MeshBasicMaterial({
         map: assets.getTexture('moon_disc'),
@@ -730,54 +723,6 @@ export class MaterialLibrary {
         depthWrite: false,
         opacity: 0.78,
       })
-    );
-
-    assets.registerMaterial(
-      'player_face',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          map: assets.getTexture('player_face'),
-          roughness: 0.52,
-          metalness: 0.32,
-        }),
-        { enableInkRim: true, stepStrength: 0.48 }
-      )
-    );
-
-    assets.registerMaterial(
-      'player_apron',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          map: assets.getTexture('player_apron'),
-          roughness: 0.78,
-          metalness: 0.12,
-        }),
-        { enableInkRim: true, stepStrength: 0.48 }
-      )
-    );
-
-    assets.registerMaterial(
-      'player_tunic',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          map: assets.getTexture('player_tunic'),
-          roughness: 0.82,
-          metalness: 0.1,
-        }),
-        { enableInkRim: true, stepStrength: 0.48 }
-      )
-    );
-
-    assets.registerMaterial(
-      'player_helmet',
-      applyGothicPixelShader(
-        new THREE.MeshStandardMaterial({
-          map: assets.getTexture('player_helmet'),
-          roughness: 0.38,
-          metalness: 0.72,
-        }),
-        { enableInkRim: true, stepStrength: 0.45 }
-      )
     );
 
     // Phase 1.3 Environment Production Materials
@@ -1174,5 +1119,7 @@ export class MaterialLibrary {
         { enableInkRim: true, stepStrength: 0.46 }
       )
     );
+
+    CharacterAssetRegistry.registerMaterials(assets);
   }
 }

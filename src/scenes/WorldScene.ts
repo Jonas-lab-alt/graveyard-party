@@ -8,7 +8,12 @@ import { EventBus } from '../core/EventBus';
 import { GameStateManager } from '../core/GameStateManager';
 import { InputManager } from '../core/InputManager';
 import { LoadingManager } from '../core/LoadingManager';
-import { GamePhaseState, HudSnapshot } from '../data/types';
+import {
+  TIME_OF_DAY_PRESETS,
+  TimeOfDayPresetId,
+  getNextVisualPresetId,
+} from '../data/lightingPresets';
+import { DayPhase, GamePhaseState, HudSnapshot } from '../data/types';
 import { LOCKED_ENTRANCES, WORLD_BOUNDARY_SEGMENTS } from '../data/worldBoundaries';
 import { PlayerEntity } from '../entities/PlayerEntity';
 import { CameraController } from '../rendering/CameraController';
@@ -61,8 +66,11 @@ export class WorldScene {
     loading.markProceduralBatchComplete(assets.getAssetCount());
 
     this.lighting = new LightingRig(this.scene, isSoftwareGl);
-    this.scene.environmentIntensity = 0.38;
     this.world = new WorldManager(this.scene, assets);
+    this.lighting.registerScenePointLights(
+      this.scene,
+      this.world.getExternallyManagedLights()
+    );
     this.player = new PlayerEntity(this.scene, assets);
     this.collision = new CollisionSystem(this.world.getCollisionRegistry());
     this.collisionDebug = new CollisionDebugVisualizer(
@@ -72,6 +80,7 @@ export class WorldScene {
     this.regionManager = new RegionManager(bus, {
       initialSpawn: { x: this.player.getX(), z: this.player.getZ() },
     });
+    this.lighting.setRegion(this.regionManager.getCurrentRegion().id, true);
     this.regionDebug = new RegionDebugVisualizer(this.scene, this.regionManager);
     this.pathValidator = new PathNetworkValidator();
     this.pathTopologyReport = this.pathValidator.validateTopology();
@@ -112,9 +121,51 @@ export class WorldScene {
       this.player.setPosition(0, 4.6);
       this.regionManager.resetSession(0, 4.6);
       this.interactionSystem.update(0, 4.6);
+      this.lighting.setRegion(this.regionManager.getCurrentRegion().id, true);
       this.lighting.followTarget(0, 4.6);
     }
     this.cameraController.snapTo(this.player.getX(), this.player.getZ());
+  }
+
+  setVisualPreset(presetId: TimeOfDayPresetId, immediate = false): void {
+    this.lighting.setPreset(presetId, immediate);
+    if (immediate) {
+      this.world.getAtmosphere().snapToTargets(
+        this.cameraController.getFocusX(),
+        this.cameraController.getFocusZ(),
+        this.lighting.getEffectiveTargets()
+      );
+    }
+  }
+
+  cycleVisualPreset(): TimeOfDayPresetId {
+    const next = getNextVisualPresetId(this.lighting.getPresetId());
+    this.lighting.setPreset(next, false);
+    return next;
+  }
+
+  getVisualPreset(): TimeOfDayPresetId {
+    return this.lighting.getPresetId();
+  }
+
+  setAtmosphereEnabled(enabled: boolean): void {
+    this.world.getAtmosphere().setEnabled(enabled);
+  }
+
+  isAtmosphereEnabled(): boolean {
+    return this.world.getAtmosphere().isEnabled();
+  }
+
+  getToneMappingExposure(): number {
+    return this.lighting.getExposure();
+  }
+
+  getLightingDiagnostics() {
+    return this.lighting.getDiagnostics();
+  }
+
+  getAtmosphereDiagnostics() {
+    return this.world.getAtmosphere().getDiagnostics();
   }
 
   getRegionManager(): RegionManager {
@@ -207,6 +258,7 @@ export class WorldScene {
     this.cameraController.snapTo(resolved.x, resolved.z);
     this.lighting.followTarget(resolved.x, resolved.z);
     this.regionManager.update(resolved.x, resolved.z);
+    this.lighting.setRegion(this.regionManager.getCurrentRegion().id, true);
     this.interactionSystem.update(resolved.x, resolved.z);
     if (this.collisionDebug.isEnabled()) {
       this.collisionDebug.update(
@@ -228,11 +280,18 @@ export class WorldScene {
     input: InputManager,
     audio: AudioManager
   ): void {
-    this.world.update(elapsed, dt);
-
     if (gameState === 'title') {
       this.cameraController.updateTitlePan(elapsed);
       this.lighting.followTarget(0, 0);
+      this.lighting.update(dt, elapsed);
+      this.world.update(
+        elapsed,
+        dt,
+        this.cameraController.getFocusX(),
+        this.cameraController.getFocusZ(),
+        this.lighting.getLocalLightMultiplier('forge'),
+        this.lighting.getEffectiveTargets()
+      );
       return;
     }
 
@@ -244,6 +303,7 @@ export class WorldScene {
       this.cameraController.follow(px, pz, dt);
       this.lighting.followTarget(px, pz);
       this.regionManager.update(px, pz);
+      this.lighting.setRegion(this.regionManager.getCurrentRegion().id);
       this.interactionSystem.update(px, pz);
 
       if (this.collisionDebug.isEnabled()) {
@@ -265,6 +325,16 @@ export class WorldScene {
         this.interactionSystem.triggerActive();
       }
     }
+
+    this.lighting.update(dt, elapsed);
+    this.world.update(
+      elapsed,
+      dt,
+      this.cameraController.getFocusX(),
+      this.cameraController.getFocusZ(),
+      this.lighting.getLocalLightMultiplier('forge'),
+      this.lighting.getEffectiveTargets()
+    );
   }
 
   buildHudSnapshot(
@@ -275,9 +345,11 @@ export class WorldScene {
   ): HudSnapshot {
     const region = this.regionManager.getCurrentRegion();
     const prev = this.regionManager.getPreviousRegion();
+    const presetId = this.lighting.getPresetId();
+    const preset = TIME_OF_DAY_PRESETS[presetId];
     return {
       day: stateMgr.getDay(),
-      dayPhase: stateMgr.getDayPhase(),
+      dayPhase: preset.dayPhaseLabel as DayPhase,
       gameState: stateMgr.getState(),
       regionId: region.id,
       regionName: region.name,
@@ -293,6 +365,9 @@ export class WorldScene {
       fps,
       isMuted: audio.getMuted(),
       debugMode: stateMgr.isDebugMode(),
+      visualPreset: presetId,
+      visualPresetLabel: preset.label,
+      atmosphereEnabled: this.world.getAtmosphere().isEnabled(),
       nearbyInteractable: this.interactionSystem.getActiveTarget(),
       toastMessage,
     };

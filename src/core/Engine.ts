@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { AssetAuditReport, AssetRegistry, AssetRegistryEntry } from '../assets/AssetRegistry';
-import { HudSnapshot } from '../data/types';
-import { RendererSetup } from '../rendering/RendererSetup';
+import { TIME_OF_DAY_PRESETS, TimeOfDayPresetId } from '../data/lightingPresets';
+import { DayPhase, HudSnapshot } from '../data/types';
+import { LOGICAL_HEIGHT, LOGICAL_WIDTH, RendererSetup } from '../rendering/RendererSetup';
 import { WorldScene } from '../scenes/WorldScene';
 import { AssetManager } from './AssetManager';
 import { AudioManager } from './AudioManager';
@@ -21,7 +22,8 @@ export class Engine {
   private readonly container: HTMLElement;
   private readonly rendererSetup: RendererSetup;
   private readonly worldScene: WorldScene;
-  private readonly clock = new THREE.Clock();
+  private lastTickTimeMs = performance.now();
+  private elapsedTimeSec = 0;
 
   private frameId = 0;
   private disposed = false;
@@ -82,7 +84,10 @@ export class Engine {
       this.pushHudSnapshot();
     });
 
+    document.body.dataset.state = this.gameState.getState();
+
     this.bus.on('state:changed', ({ state }) => {
+      document.body.dataset.state = state;
       if (state !== 'playing') {
         this.input.clear();
       }
@@ -96,6 +101,12 @@ export class Engine {
 
     if (import.meta.env.DEV) {
       (window as unknown as { __SOULFORGER_ENGINE__?: Engine }).__SOULFORGER_ENGINE__ = this;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') === '1') {
+      this.gameState.setState('playing');
+      this.worldScene.onEnterPlaying(true);
     }
 
     this.pushHudSnapshot();
@@ -183,6 +194,67 @@ export class Engine {
     return this.worldScene.getBoundaryDiagnostics();
   }
 
+  getLightingDiagnostics() {
+    return this.worldScene.getLightingDiagnostics();
+  }
+
+  getAtmosphereDiagnostics() {
+    return this.worldScene.getAtmosphereDiagnostics();
+  }
+
+  getPixelArtAudit() {
+    const assetAudit = this.getAssetAuditReport();
+    const renderer = this.rendererSetup.renderer;
+    const canvas = renderer.domElement;
+    return {
+      logicalResolution: `${LOGICAL_WIDTH}x${LOGICAL_HEIGHT}`,
+      canvasBufferWidth: canvas.width,
+      canvasBufferHeight: canvas.height,
+      pixelRatio: renderer.getPixelRatio(),
+      antialias: false,
+      outputColorSpace: renderer.outputColorSpace,
+      toneMapping: renderer.toneMapping,
+      toneMappingExposure: Number(renderer.toneMappingExposure.toFixed(3)),
+      imageRendering: canvas.style.imageRendering || 'pixelated',
+      integerScaleMode: this.rendererSetup.getIntegerScaleMode(),
+      invalidTextureFilters: assetAudit.invalidTextureFilters,
+      invalidColorSpaces: assetAudit.invalidColorSpaces,
+      textureCount: assetAudit.textureCount,
+      materialCount: assetAudit.materialCount,
+      allWorldTexturesCrisp: assetAudit.invalidTextureFilters.length === 0,
+      allColorSpacesValid: assetAudit.invalidColorSpaces.length === 0,
+    };
+  }
+
+  setVisualPreset(presetId: TimeOfDayPresetId, immediate = false): void {
+    this.worldScene.setVisualPreset(presetId, immediate);
+    const label = TIME_OF_DAY_PRESETS[presetId].label;
+    this.gameState.setDayPhase(TIME_OF_DAY_PRESETS[presetId].dayPhaseLabel as DayPhase);
+    this.bus.emit('visual:presetChanged', { presetId, label });
+    this.pushHudSnapshot();
+  }
+
+  cycleVisualPreset(): TimeOfDayPresetId {
+    const next = this.worldScene.cycleVisualPreset();
+    const label = TIME_OF_DAY_PRESETS[next].label;
+    this.gameState.setDayPhase(TIME_OF_DAY_PRESETS[next].dayPhaseLabel as DayPhase);
+    this.bus.emit('visual:presetChanged', { presetId: next, label });
+    this.pushHudSnapshot();
+    return next;
+  }
+
+  setAtmosphereEnabled(enabled: boolean): void {
+    this.worldScene.setAtmosphereEnabled(enabled);
+    this.bus.emit('atmosphere:toggled', { enabled });
+    this.pushHudSnapshot();
+  }
+
+  toggleAtmosphere(): boolean {
+    const next = !this.worldScene.isAtmosphereEnabled();
+    this.setAtmosphereEnabled(next);
+    return next;
+  }
+
   startGame(): void {
     const isFromTitle = this.gameState.getState() === 'title';
     this.audio.unlock();
@@ -224,9 +296,7 @@ export class Engine {
 
   setUiModalOpen(open: boolean): void {
     this.uiModalOpen = open;
-    if (open) {
-      this.input.clear();
-    }
+    this.input.clear();
   }
 
   debugTeleport(x: number, z: number): void {
@@ -240,9 +310,12 @@ export class Engine {
     const tick = (): void => {
       if (this.disposed) return;
 
-      const rawDt = this.clock.getDelta();
+      const nowMs = performance.now();
+      const rawDt = Math.max(0, (nowMs - this.lastTickTimeMs) * 0.001);
+      this.lastTickTimeMs = nowMs;
       const dt = Math.min(rawDt, 0.05);
-      const elapsed = this.clock.elapsedTime;
+      this.elapsedTimeSec += dt;
+      const elapsed = this.elapsedTimeSec;
 
       // Global keyboard shortcuts
       if (this.gameState.getState() === 'title') {
@@ -261,6 +334,14 @@ export class Engine {
         }
         if (this.input.wasJustPressed('KeyF')) {
           this.toggleFullscreen();
+        }
+        if (this.gameState.isDebugMode()) {
+          if (this.input.wasJustPressed('KeyT')) {
+            this.cycleVisualPreset();
+          }
+          if (this.input.wasJustPressed('KeyY')) {
+            this.toggleAtmosphere();
+          }
         }
       }
 
@@ -281,6 +362,9 @@ export class Engine {
         this.input,
         this.audio
       );
+
+      this.rendererSetup.renderer.toneMappingExposure =
+        this.worldScene.getToneMappingExposure();
 
       this.rendererSetup.renderer.render(
         this.worldScene.scene,

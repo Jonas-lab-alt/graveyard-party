@@ -1,5 +1,44 @@
 @import "tailwindcss";
 
+:root {
+  /* Core Dark Fantasy Surfaces */
+  --ui-bg-primary: #090b10;
+  --ui-bg-secondary: #10141c;
+  --ui-panel-bg: rgba(13, 16, 24, 0.94);
+  --ui-panel-elevated: rgba(20, 25, 36, 0.96);
+  --ui-panel-inset: rgba(8, 10, 16, 0.92);
+
+  /* Wrought Iron & Bronze Borders */
+  --ui-border-primary: #465061;
+  --ui-border-secondary: #29303d;
+  --ui-border-accent: #c78336;
+
+  /* Text Hierarchy (WCAG AA/AAA calibrated against #0d1018) */
+  --ui-text-primary: #f1f5f9;
+  --ui-text-secondary: #cbd5e1;
+  --ui-text-muted: #94a3b8;
+
+  /* Forge, Ember & Arcane Accents */
+  --ui-accent-bronze: #e09f45;
+  --ui-accent-ember: #f97316;
+  --ui-accent-arcane: #c084fc;
+  --ui-accent-spectral: #2dd4bf;
+
+  /* Semantic States */
+  --ui-status-success: #2dd4bf;
+  --ui-status-warning: #fbbf24;
+  --ui-status-danger: #f87171;
+  --ui-status-disabled: #64748b;
+
+  /* Typography & Layout Tokens */
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --ui-radius-sm: 2px;
+  --ui-radius-md: 4px;
+  --ui-focus-ring: #fbbf24;
+}
+
 @layer base {
   html,
   body,
@@ -9,17 +48,18 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #090714;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--ui-bg-primary);
+    color: var(--ui-text-primary);
+    font-family: var(--font-body);
   }
 }
 
 .font-display {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-display);
 }
 
 .font-mono-hud {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -28,4 +68,19 @@
   image-rendering: -webkit-crisp-edges;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+.ui-focus-ring:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

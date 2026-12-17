@@ -1,10 +1,15 @@
 import * as THREE from 'three';
+import {
+  CHARACTER_DIMENSIONS,
+  CHARACTER_GEOMETRY_KEYS,
+  CHARACTER_MATERIAL_KEYS,
+} from '../assets/character/characterConfig';
 import { AssetManager } from '../core/AssetManager';
 import { AudioManager } from '../core/AudioManager';
 import { InputManager } from '../core/InputManager';
 import { PlayerMovementConfig } from '../data/playerMovementConfig';
-import { CollisionSystem } from '../systems/CollisionSystem';
 import { applyRenderOrder, RENDER_ORDER } from '../rendering/RenderOrder';
+import { CollisionSystem } from '../systems/CollisionSystem';
 import { PlayerCollider } from './PlayerCollider';
 import { PlayerMovementController, PlayerMovementState } from './PlayerMovementController';
 
@@ -12,10 +17,10 @@ export class PlayerEntity {
   readonly group = new THREE.Group();
   readonly movementController: PlayerMovementController;
   private readonly bodyPivot = new THREE.Group();
-  private readonly leftLeg: THREE.Mesh;
-  private readonly rightLeg: THREE.Mesh;
+  private readonly leftLeg: THREE.Group;
+  private readonly rightLeg: THREE.Group;
   private readonly rightArm: THREE.Group;
-  private readonly leftArm: THREE.Mesh;
+  private readonly leftArm: THREE.Group;
   private readonly shadowMesh: THREE.Mesh;
   private readonly disposables: THREE.BufferGeometry[] = [];
 
@@ -33,11 +38,28 @@ export class PlayerEntity {
     this.group.name = 'PlayerBlacksmith';
     this.group.position.set(this.x, 0, this.z);
 
+    const D = CHARACTER_DIMENSIONS;
+    const GK = CHARACTER_GEOMETRY_KEYS;
+    const MK = CHARACTER_MATERIAL_KEYS;
+
+    const geo = (key: string): THREE.BufferGeometry => {
+      const found = assets.getGeometry(key);
+      if (!found) {
+        throw new Error(`PlayerEntity: missing character geometry "${key}"`);
+      }
+      return found;
+    };
+
+    const mat = (key: string): THREE.Material => {
+      const found = assets.getMaterial(key);
+      if (!found) {
+        throw new Error(`PlayerEntity: missing character material "${key}"`);
+      }
+      return found;
+    };
+
     // Contact shadow grounding plane
-    const shadowGeo = new THREE.PlaneGeometry(1.45, 1.45);
-    shadowGeo.rotateX(-Math.PI / 2);
-    this.disposables.push(shadowGeo);
-    this.shadowMesh = new THREE.Mesh(shadowGeo, assets.getMaterial('contact_shadow')!);
+    this.shadowMesh = new THREE.Mesh(geo(GK.contactShadow), mat(MK.contactShadow));
     this.shadowMesh.position.y = this.getGroundElevation() + 0.032;
     this.shadowMesh.renderOrder = RENDER_ORDER.CONTACT_SHADOW;
     this.group.add(this.shadowMesh);
@@ -45,121 +67,259 @@ export class PlayerEntity {
     this.bodyPivot.position.y = this.getGroundElevation(); // Stands cleanly on courtyard / terrain
     this.group.add(this.bodyPivot);
 
-    const tunicMat = assets.getMaterial('player_tunic')!;
-    const helmetMat = assets.getMaterial('player_helmet')!;
-    const bootMat = assets.getMaterial('player_boot')!;
-    const outlineMat = assets.getMaterial('ink_outline_backside')!;
-    const ironMat = assets.getMaterial('iron_forged')!;
-    const steelMat = assets.getMaterial('steel_anvil')!;
-    const woodMat = assets.getMaterial('wood_plank')!;
-    const apronMat = assets.getMaterial('player_apron')!;
-    const faceMat = assets.getMaterial('player_face')!;
+    const outlineMat = mat(MK.inkOutline);
+    const hoodMat = mat(MK.hood);
+    const faceMat = mat(MK.face);
+    const cloakMat = mat(MK.tunicCloak);
+    const tunicMat = mat(MK.tunic);
+    const apronMat = mat(MK.apronBelt);
+    const ironMat = mat(MK.ironArmor);
+    const cursedArmMat = mat(MK.cursedArm);
+    const hammerMat = mat(MK.hammer);
+    const trousersMat = mat(MK.trousers);
+    const bootsMat = mat(MK.boots);
+    const leatherMat = mat(MK.leatherTrim);
 
     const attachInkShell = (
       mesh: THREE.Mesh,
-      geo: THREE.BufferGeometry,
+      geometry: THREE.BufferGeometry,
       sx = 1.14,
       sy = 1.1,
       sz = 1.14
     ): void => {
-      const shell = new THREE.Mesh(geo, outlineMat);
+      const shell = new THREE.Mesh(geometry, outlineMat);
       shell.scale.set(sx, sy, sz);
       mesh.add(shell);
     };
 
-    // 1. Boots / Legs (bottom-pivoted at hip)
-    const legGeo = new THREE.BoxGeometry(0.24, 0.42, 0.26);
-    legGeo.translate(0, -0.21, 0);
-    this.disposables.push(legGeo);
+    // 1. Lower Body: Tucked Trousers & Cuffed Worn Leather Boots (hip-pivoted)
+    const trouserGeo = geo(GK.legTrouser);
+    const bootGeo = geo(GK.legBoot);
+    const buildLeg = (offsetX: number): THREE.Group => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(offsetX, D.hipY, 0);
 
-    this.leftLeg = new THREE.Mesh(legGeo, bootMat);
-    this.leftLeg.position.set(-0.18, 0.44, 0);
-    this.leftLeg.castShadow = true;
-    attachInkShell(this.leftLeg, legGeo, 1.2, 1.08, 1.2);
-    this.rightLeg = new THREE.Mesh(legGeo, bootMat);
-    this.rightLeg.position.set(0.18, 0.44, 0);
-    this.rightLeg.castShadow = true;
-    attachInkShell(this.rightLeg, legGeo, 1.2, 1.08, 1.2);
+      const trouserMesh = new THREE.Mesh(trouserGeo, trousersMat);
+      trouserMesh.position.set(0, D.legTrouser.offsetY, 0);
+      trouserMesh.castShadow = true;
+      attachInkShell(trouserMesh, trouserGeo, 1.14, 1.05, 1.14);
+      legGroup.add(trouserMesh);
+
+      const bootMesh = new THREE.Mesh(bootGeo, bootsMat);
+      bootMesh.position.set(0, D.legBoot.offsetY, 0);
+      bootMesh.castShadow = true;
+      attachInkShell(bootMesh, bootGeo, 1.14, 1.05, 1.13);
+      legGroup.add(bootMesh);
+
+      return legGroup;
+    };
+
+    this.leftLeg = buildLeg(-D.hipOffsetX);
+    this.rightLeg = buildLeg(D.hipOffsetX);
     this.bodyPivot.add(this.leftLeg, this.rightLeg);
 
-    // 2. Torso with pixel-art blacksmith apron & tunic
-    const torsoGeo = new THREE.BoxGeometry(0.66, 0.62, 0.44);
-    torsoGeo.translate(0, 0.72, 0);
-    this.disposables.push(torsoGeo);
+    // 2. Torso with Stitched Smithing Apron, Belt & Cloak Back
+    const torsoGeo = geo(GK.torso);
     const torso = new THREE.Mesh(torsoGeo, [
       tunicMat,
       tunicMat,
       tunicMat,
       tunicMat,
       apronMat, // front +Z
-      tunicMat,
+      cloakMat, // back -Z
     ]);
+    torso.position.set(0, D.torso.centerY, 0);
     torso.castShadow = true;
-    const torsoOutlineGeo = new THREE.BoxGeometry(0.76, 0.72, 0.54);
-    torsoOutlineGeo.translate(0, 0.72, 0);
-    this.disposables.push(torsoOutlineGeo);
-    torso.add(new THREE.Mesh(torsoOutlineGeo, outlineMat));
+    attachInkShell(torso, torsoGeo, 1.11, 1.08, 1.15);
     this.bodyPivot.add(torso);
 
-    // 3. Iron Shoulder Pauldrons
-    const pauldronGeo = new THREE.BoxGeometry(0.25, 0.23, 0.47);
-    this.disposables.push(pauldronGeo);
-    const pL = new THREE.Mesh(pauldronGeo, ironMat);
-    pL.position.set(-0.4, 0.94, 0);
-    attachInkShell(pL, pauldronGeo, 1.22, 1.22, 1.14);
-    const pR = new THREE.Mesh(pauldronGeo, ironMat);
-    pR.position.set(0.4, 0.94, 0);
-    attachInkShell(pR, pauldronGeo, 1.22, 1.22, 1.14);
-    this.bodyPivot.add(pL, pR);
+    // Notched lower apron flap below waist
+    const apronHemGeo = geo(GK.apronHem);
+    const apronHem = new THREE.Mesh(apronHemGeo, leatherMat);
+    apronHem.position.set(...D.apronHem.pos);
+    attachInkShell(apronHem, apronHemGeo, 1.1, 1.14, 1.35);
+    this.bodyPivot.add(apronHem);
 
-    // 4. Head / Hooded Smith Helmet with glowing cyan visor eyes
-    const headGeo = new THREE.BoxGeometry(0.58, 0.54, 0.54);
-    headGeo.translate(0, 1.32, 0);
-    this.disposables.push(headGeo);
+    // Waist Utility Belt, Buckle, Ring (-X), Tongs (+X front), Tool Pouch (+X side)
+    const beltBand = new THREE.Mesh(geo(GK.beltBand), leatherMat);
+    beltBand.position.set(0, D.beltBand.centerY, 0);
+    this.bodyPivot.add(beltBand);
+
+    const beltBuckle = new THREE.Mesh(geo(GK.beltBuckle), ironMat);
+    beltBuckle.position.set(...D.beltBuckle.pos);
+    this.bodyPivot.add(beltBuckle);
+
+    const beltRing = new THREE.Mesh(geo(GK.beltRing), ironMat);
+    beltRing.position.set(...D.beltRing.pos);
+    this.bodyPivot.add(beltRing);
+
+    const beltTongs = new THREE.Mesh(geo(GK.beltTongs), ironMat);
+    beltTongs.position.set(...D.beltTongs.pos);
+    this.bodyPivot.add(beltTongs);
+
+    const pouchGeo = geo(GK.beltPouch);
+    const beltPouch = new THREE.Mesh(pouchGeo, leatherMat);
+    beltPouch.position.set(...D.beltPouch.pos);
+    beltPouch.castShadow = true;
+    attachInkShell(beltPouch, pouchGeo, 1.24, 1.18, 1.2);
+    this.bodyPivot.add(beltPouch);
+
+    // 3. Neck Cowl & Short Tattered Cloak (Back + +X Inner Shoulder Cap)
+    const cowlGeo = geo(GK.neckCowl);
+    const neckCowl = new THREE.Mesh(cowlGeo, hoodMat);
+    neckCowl.position.set(...D.neckCowl.pos);
+    neckCowl.castShadow = true;
+    attachInkShell(neckCowl, cowlGeo, 1.1, 1.16, 1.12);
+    this.bodyPivot.add(neckCowl);
+
+    const cloakBackGeo = geo(GK.cloakBack);
+    const cloakBack = new THREE.Mesh(cloakBackGeo, cloakMat);
+    cloakBack.position.set(...D.cloakBack.pos);
+    cloakBack.rotation.x = D.cloakBack.rotX;
+    cloakBack.castShadow = true;
+    attachInkShell(cloakBack, cloakBackGeo, 1.1, 1.08, 1.28);
+    this.bodyPivot.add(cloakBack);
+
+    const cloakCapGeo = geo(GK.cloakShoulderCap);
+    const cloakShoulderCap = new THREE.Mesh(cloakCapGeo, cloakMat);
+    cloakShoulderCap.position.set(...D.cloakShoulderCap.pos);
+    cloakShoulderCap.rotation.z = D.cloakShoulderCap.rotZ;
+    cloakShoulderCap.castShadow = true;
+    attachInkShell(cloakShoulderCap, cloakCapGeo, 1.16, 1.22, 1.14);
+    this.bodyPivot.add(cloakShoulderCap);
+
+    // 4. Deep Cloth Hood, Void Face w/ Subtle Violet Eyes, Brow Overhang & Rear Pointed Tail
+    const headGeo = geo(GK.headHood);
     const head = new THREE.Mesh(headGeo, [
-      helmetMat,
-      helmetMat,
-      helmetMat,
-      helmetMat,
-      faceMat,
-      helmetMat,
+      hoodMat,
+      hoodMat,
+      hoodMat,
+      hoodMat,
+      faceMat, // front +Z
+      hoodMat,
     ]);
+    head.position.set(0, D.headHood.centerY, 0);
     head.castShadow = true;
-    const headOutlineGeo = new THREE.BoxGeometry(0.68, 0.64, 0.64);
-    headOutlineGeo.translate(0, 1.32, 0);
-    this.disposables.push(headOutlineGeo);
-    head.add(new THREE.Mesh(headOutlineGeo, outlineMat));
+    attachInkShell(head, headGeo, 1.11, 1.11, 1.11);
     this.bodyPivot.add(head);
 
-    // 5. Left Arm
-    const armGeo = new THREE.BoxGeometry(0.2, 0.46, 0.22);
-    armGeo.translate(0, -0.18, 0);
-    this.disposables.push(armGeo);
-    this.leftArm = new THREE.Mesh(armGeo, tunicMat);
-    this.leftArm.position.set(-0.44, 0.86, 0);
-    attachInkShell(this.leftArm, armGeo, 1.22, 1.08, 1.22);
+    const crownPeakGeo = geo(GK.hoodCrownPeak);
+    const hoodCrownPeak = new THREE.Mesh(crownPeakGeo, hoodMat);
+    hoodCrownPeak.position.set(...D.hoodCrownPeak.pos);
+    hoodCrownPeak.castShadow = true;
+    attachInkShell(hoodCrownPeak, crownPeakGeo, 1.14, 1.24, 1.14);
+    this.bodyPivot.add(hoodCrownPeak);
+
+    const browGeo = geo(GK.hoodBrow);
+    const hoodBrow = new THREE.Mesh(browGeo, hoodMat);
+    hoodBrow.position.set(...D.hoodBrow.pos);
+    hoodBrow.castShadow = true;
+    attachInkShell(hoodBrow, browGeo, 1.1, 1.22, 1.24);
+    this.bodyPivot.add(hoodBrow);
+
+    const tailGeo = geo(GK.hoodTail);
+    const hoodTail = new THREE.Mesh(tailGeo, hoodMat);
+    hoodTail.position.set(...D.hoodTail.pos);
+    hoodTail.rotation.x = D.hoodTail.rotX;
+    hoodTail.castShadow = true;
+    attachInkShell(hoodTail, tailGeo, 1.16, 1.18, 1.18);
+    this.bodyPivot.add(hoodTail);
+
+    // 5. Asymmetric Right Shoulder (-X) Lightweight 2-Tier Iron Pauldron & Arm
+    const pUpperGeo = geo(GK.pauldronUpper);
+    const pauldronUpper = new THREE.Mesh(pUpperGeo, ironMat);
+    pauldronUpper.position.set(...D.pauldronUpper.pos);
+    pauldronUpper.rotation.z = D.pauldronUpper.rotZ;
+    pauldronUpper.castShadow = true;
+    attachInkShell(pauldronUpper, pUpperGeo, 1.16, 1.24, 1.14);
+
+    const pLowerGeo = geo(GK.pauldronLower);
+    const pauldronLower = new THREE.Mesh(pLowerGeo, ironMat);
+    pauldronLower.position.set(...D.pauldronLower.pos);
+    pauldronLower.rotation.z = D.pauldronLower.rotZ;
+    pauldronLower.castShadow = true;
+    attachInkShell(pauldronLower, pLowerGeo, 1.16, 1.24, 1.14);
+
+    const pBossGeo = geo(GK.pauldronBoss);
+    const pauldronBoss = new THREE.Mesh(pBossGeo, ironMat);
+    pauldronBoss.position.set(...D.pauldronBoss.pos);
+    attachInkShell(pauldronBoss, pBossGeo, 1.25, 1.25, 1.25);
+
+    this.bodyPivot.add(pauldronUpper, pauldronLower, pauldronBoss);
+
+    // -X side: Anatomical Right Arm (dark sleeve + riveted iron bracer + leather glove)
+    this.leftArm = new THREE.Group();
+    this.leftArm.position.set(-D.shoulderOffsetX, D.shoulderY, 0);
+    this.leftArm.rotation.z = -0.06;
+
+    const sleeveGeo = geo(GK.armSleeve);
+    const sleeveMesh = new THREE.Mesh(sleeveGeo, tunicMat);
+    sleeveMesh.position.set(0, D.armSleeve.offsetY, 0);
+    sleeveMesh.castShadow = true;
+    attachInkShell(sleeveMesh, sleeveGeo, 1.16, 1.08, 1.16);
+    this.leftArm.add(sleeveMesh);
+
+    const bracerGeo = geo(GK.armBracer);
+    const bracerMesh = new THREE.Mesh(bracerGeo, ironMat);
+    bracerMesh.position.set(0, D.armBracer.offsetY, 0);
+    bracerMesh.castShadow = true;
+    attachInkShell(bracerMesh, bracerGeo, 1.15, 1.1, 1.15);
+    this.leftArm.add(bracerMesh);
+
+    const gloveGeo = geo(GK.armGlove);
+    const gloveMesh = new THREE.Mesh(gloveGeo, leatherMat);
+    gloveMesh.position.set(0, D.armGlove.offsetY, D.armGlove.offsetZ);
+    gloveMesh.castShadow = true;
+    attachInkShell(gloveMesh, gloveGeo, 1.16, 1.16, 1.16);
+    this.leftArm.add(gloveMesh);
+
     this.bodyPivot.add(this.leftArm);
 
-    // 6. Right Arm + Blacksmith Hammer
+    // 6. +X side: Anatomical Left Arm — THE SHADOW-CURSED ARM & COMPACT HAMMER
     this.rightArm = new THREE.Group();
-    this.rightArm.position.set(0.44, 0.86, 0);
-    const rArmMesh = new THREE.Mesh(armGeo, tunicMat);
-    attachInkShell(rArmMesh, armGeo, 1.22, 1.08, 1.22);
-    this.rightArm.add(rArmMesh);
+    this.rightArm.position.set(D.shoulderOffsetX, D.shoulderY, 0);
+    this.rightArm.rotation.z = 0.08;
 
-    const handleGeo = new THREE.BoxGeometry(0.1, 0.1, 0.65);
-    this.disposables.push(handleGeo);
-    const handle = new THREE.Mesh(handleGeo, woodMat);
-    handle.position.set(0, -0.34, 0.24);
+    const cursedArmGeo = geo(GK.cursedArm);
+    const cursedArmMesh = new THREE.Mesh(cursedArmGeo, cursedArmMat);
+    cursedArmMesh.position.set(0, D.cursedArm.offsetY, 0);
+    cursedArmMesh.castShadow = true;
+    attachInkShell(cursedArmMesh, cursedArmGeo, 1.16, 1.07, 1.16);
+    this.rightArm.add(cursedArmMesh);
+
+    const cursedHandGeo = geo(GK.cursedHand);
+    const cursedHandMesh = new THREE.Mesh(cursedHandGeo, cursedArmMat);
+    cursedHandMesh.position.set(0, D.cursedHand.offsetY, D.cursedHand.offsetZ);
+    cursedHandMesh.castShadow = true;
+    attachInkShell(cursedHandMesh, cursedHandGeo, 1.16, 1.16, 1.16);
+    this.rightArm.add(cursedHandMesh);
+
+    const handleGeo = geo(GK.hammerHandle);
+    const handle = new THREE.Mesh(handleGeo, leatherMat);
+    handle.position.set(...D.hammerHandle.pos);
+    handle.rotation.set(D.hammerHandle.rotX, D.hammerHandle.rotY, 0);
+    attachInkShell(handle, handleGeo, 1.24, 1.24, 1.06);
     this.rightArm.add(handle);
 
-    const hammerHeadGeo = new THREE.BoxGeometry(0.32, 0.22, 0.22);
-    this.disposables.push(hammerHeadGeo);
-    const hammerHead = new THREE.Mesh(hammerHeadGeo, steelMat);
-    hammerHead.position.set(0, -0.34, 0.56);
+    const pommelGeo = geo(GK.hammerPommel);
+    const pommel = new THREE.Mesh(pommelGeo, ironMat);
+    pommel.position.set(...D.hammerPommel.pos);
+    pommel.rotation.set(D.hammerPommel.rotX, D.hammerPommel.rotY, 0);
+    this.rightArm.add(pommel);
+
+    const hammerHeadGeo = geo(GK.hammerHead);
+    const hammerHead = new THREE.Mesh(hammerHeadGeo, hammerMat);
+    hammerHead.position.set(...D.hammerHead.pos);
+    hammerHead.rotation.set(D.hammerHead.rotX, D.hammerHead.rotY, 0);
     hammerHead.castShadow = true;
-    attachInkShell(hammerHead, hammerHeadGeo, 1.18, 1.24, 1.24);
+    attachInkShell(hammerHead, hammerHeadGeo, 1.16, 1.22, 1.22);
     this.rightArm.add(hammerHead);
+
+    const strikeTrimGeo = geo(GK.hammerStrikeTrim);
+    const strikeTrim = new THREE.Mesh(strikeTrimGeo, ironMat);
+    strikeTrim.position.set(...D.hammerStrikeTrim.pos);
+    strikeTrim.rotation.set(D.hammerStrikeTrim.rotX, D.hammerStrikeTrim.rotY, 0);
+    this.rightArm.add(strikeTrim);
 
     this.bodyPivot.add(this.rightArm);
     applyRenderOrder(this.bodyPivot, RENDER_ORDER.ACTOR);
@@ -223,11 +383,11 @@ export class PlayerEntity {
 
     if (this.isMoving) {
       this.walkCycle += dt * 13;
-      const swing = Math.sin(this.walkCycle) * 0.58;
+      const swing = Math.sin(this.walkCycle) * 0.5;
       this.leftLeg.rotation.x = swing;
       this.rightLeg.rotation.x = -swing;
-      this.leftArm.rotation.x = -swing * 0.7;
-      this.rightArm.rotation.x = swing * 0.65;
+      this.leftArm.rotation.x = -swing * 0.68;
+      this.rightArm.rotation.x = swing * 0.62;
 
       const movedDist = Math.hypot(this.x - prevX, this.z - prevZ);
       if (movedDist > 0.001) {

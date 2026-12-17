@@ -1,4 +1,5 @@
 import React from 'react';
+import { Divider, PrimaryButton } from './design-system';
 
 interface TitleScreenProps {
   onStart: () => void;
@@ -6,9 +7,9 @@ interface TitleScreenProps {
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart }) => {
   return (
-    <div className="fixed inset-0 z-20 flex flex-col items-center justify-between py-12 px-6 bg-gradient-to-b from-[#090714]/80 via-[#090714]/35 to-[#090714]/90">
+    <div className="fixed inset-0 z-20 flex flex-col items-center justify-between py-12 px-6 bg-gradient-to-b from-[#07090f]/85 via-[#07090f]/35 to-[#07090f]/90">
       {/* Top quiet subtitle */}
-      <div className="text-xs tracking-[0.22em] uppercase text-amber-300/80 font-mono-hud">
+      <div className="text-xs tracking-[0.22em] uppercase text-amber-300/90 font-mono-hud">
         Twilight Frontier · Central Hearth
       </div>
 
@@ -52,21 +53,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart }) => {
           Soul-Forger
         </p>
 
-        <p className="mt-5 text-sm sm:text-base text-slate-300 max-w-lg leading-relaxed">
+        <Divider tone="bronze" className="mt-4 max-w-xs" />
+
+        <p className="mt-4 text-sm sm:text-base text-slate-200 max-w-lg leading-relaxed">
           Explore the shattered gothic grounds surrounding the Soul Forge Hearth, chart ancient ruins, and inspect sealed frontier gates.
         </p>
 
-        <button
-          type="button"
-          onClick={onStart}
-          className="mt-8 px-8 py-3.5 bg-amber-500 hover:bg-amber-400 active:translate-y-px text-slate-950 font-semibold text-sm tracking-wider uppercase border-2 border-amber-200/80 shadow-[0_0_24px_rgba(255,140,32,0.4)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300"
+        <PrimaryButton
+          data-start="true"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            onStart();
+          }}
+          className="mt-8 px-8 py-3.5"
         >
           Enter World
-        </button>
+        </PrimaryButton>
       </div>
 
       {/* Bottom single-line control hint */}
-      <div className="text-xs sm:text-sm font-mono-hud text-slate-300/90 tracking-wide text-center">
+      <div className="text-xs sm:text-sm font-mono-hud text-slate-300 tracking-wide text-center">
         WASD Move · E / Space Inspect · Scroll Zoom · P Pause · Enter to Start
       </div>
     </div>

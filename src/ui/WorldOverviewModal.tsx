@@ -8,6 +8,7 @@ import {
   WORLD_ROADS,
 } from '../data/worldLayout';
 import { RegionAccessState, RegionId } from '../data/types';
+import { IconButton, Panel, SectionHeader } from './design-system';
 
 interface WorldOverviewModalProps {
   currentRegionId: RegionId;
@@ -53,30 +54,27 @@ export const WorldOverviewModal: React.FC<WorldOverviewModalProps> = ({
   const plateauPoints = OUTER_WORLD_POLYGON.map((p) => `${p.x},${p.z}`).join(' ');
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#090714]/88 p-4">
-      <div className="w-full max-w-4xl bg-[#110e20] border-2 border-slate-600/80 p-5 shadow-[0_14px_40px_rgba(0,0,0,0.85)]">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-700/80">
-          <div>
-            <h2 className="font-display text-xl font-bold text-amber-300">
-              World Architecture Overview
-            </h2>
-            <p className="text-xs font-mono-hud text-slate-400">
-              Shared XZ Coordinate System · Player Position ({playerX}, {playerZ}) · Explored {discoveredRegionIds.length}/{WORLD_REGIONS.length} · Tab to Close
-              {debugMode ? ' · Debug Mode: Click any region to inspect' : ''}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close World Overview"
-            className="w-9 h-9 flex items-center justify-center bg-[#1c1733] hover:bg-[#2a234a] border border-slate-600 text-slate-200 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <div
+      className="fixed inset-0 z-30 flex items-center justify-center bg-[#06080d]/88 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="World Architecture Overview"
+    >
+      <Panel variant="modal" tone="bronze" ornateCorners className="w-full max-w-4xl p-5">
+        <SectionHeader
+          title="World Architecture Overview"
+          subtitle={`Shared XZ Coordinate System · Player Position (${playerX}, ${playerZ}) · Explored ${discoveredRegionIds.length}/${WORLD_REGIONS.length} · Tab to Close${
+            debugMode ? ' · Debug Mode: Click any region to inspect' : ''
+          }`}
+          rightSlot={
+            <IconButton onClick={onClose} aria-label="Close World Overview">
+              <X className="w-4 h-4" />
+            </IconButton>
+          }
+        />
 
         {/* Data-Driven SVG Schematic rendered directly from WORLD_REGIONS & WORLD_ROADS */}
-        <div className="mt-4 bg-[#090714] border border-slate-700/80 p-3">
+        <Panel variant="inset" className="mt-4 p-3">
           <svg
             viewBox="-74 -60 148 118"
             className="w-full h-[380px] sm:h-[430px]"
@@ -233,7 +231,7 @@ export const WorldOverviewModal: React.FC<WorldOverviewModalProps> = ({
             {/* Live Player Marker */}
             <circle cx={playerX} cy={playerZ} r="1.9" fill="#38bdf8" stroke="#ffffff" strokeWidth="0.55" pointerEvents="none" />
           </svg>
-        </div>
+        </Panel>
 
         {/* Schematic Legend */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono-hud text-slate-300">
@@ -259,7 +257,7 @@ export const WorldOverviewModal: React.FC<WorldOverviewModalProps> = ({
             North ↑ · West ← · East → · South ↓
           </div>
         </div>
-      </div>
+      </Panel>
     </div>
   );
 };
